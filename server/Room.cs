@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Globalization;
+using System.Text;
 using LiteNetLib;
 using LiteNetLib.Utils;
 using VlalStrike.Shared;
@@ -1996,6 +1998,53 @@ public sealed class Room
         }
         state = GetWeaponState(p);
         return true;
+    }
+
+    /// <summary>
+    /// R0: one parseable key=value line with the network and reconciliation
+    /// counters the tick loop already keeps for this body. The minute stats
+    /// loop prints one line per body and the CDiag reply appends the same
+    /// line, so a single client request and a live run report the same
+    /// numbers. Reads only existing state: no DB, no allocation-heavy work,
+    /// no locking (LiteNetLib is polled and rooms tick on one thread).
+    /// <c>name=</c> is last because a player name may contain spaces.
+    /// </summary>
+    public string Metrics(Player p)
+    {
+        PlayerInputQueue? input = PlayerInputs.Find(p.Id);
+        StringBuilder sb = new(256);
+        sb.Append("R0 room=").Append(Id)
+          .Append(" mode=").Append(Mode == GameMode.Zombie ? 'Z' : 'T')
+          .Append(" tick=").Append(TickCount)
+          .Append(" id=").Append(p.Id)
+          .Append(" bot=").Append(p.IsBot ? '1' : '0')
+          // A bot and a session without a peer have no measured trip: -1, the
+          // same "nothing to rewind by" case RewindSeconds handles.
+          .Append(" ping=").Append(p.IsBot || p.Peer == null ? -1 : p.Peer.Ping)
+          .Append(" seq=").Append(p.LastInputSeq)
+          .Append(" ack=").Append(p.AckSeq)
+          .Append(" back=").Append(p.PendingAcks.Count)
+          .Append(" sim=").AppendFormat(CultureInfo.InvariantCulture, "{0:F3}", p.SimTime)
+          .Append(" cli=").AppendFormat(CultureInfo.InvariantCulture, "{0:F3}", p.ClientTime)
+          .Append(" pend=").Append(input?.Pending ?? 0)
+          .Append(" in=").Append(input?.AcceptedFrames ?? 0)
+          .Append(" drop=").Append(input?.DroppedTotal ?? 0)
+          .Append(" dStale=").Append(input?.DroppedStale ?? 0)
+          .Append(" dRate=").Append(input?.DroppedOverRate ?? 0)
+          .Append(" dFull=").Append(input?.DroppedFull ?? 0)
+          .Append(" dBad=").Append(input?.DroppedInvalid ?? 0)
+          .Append(" corr=").Append(p.CorrectionNumber)
+          .Append(" rej=").Append(p.Rejects)
+          .Append(" st=").Append(p.StuckChecks)
+          .AppendFormat(CultureInfo.InvariantCulture, " pos={0:F2},{1:F2},{2:F2}",
+              p.Position.X, p.Position.Y, p.Position.Z)
+          .Append(" alive=").Append(p.Alive ? '1' : '0')
+          .Append(" hp=").Append(p.Health).Append('/').Append(p.MaxHealth)
+          .Append(" w=").Append(p.WeaponId)
+          .Append(" slot=").Append(p.WeaponSlot)
+          .Append(" z=").Append(p.Zombie ? '1' : '0')
+          .Append(" name=").Append(p.Name);
+        return sb.ToString();
     }
 
     private void Broadcast(byte[] data, DeliveryMethod delivery)

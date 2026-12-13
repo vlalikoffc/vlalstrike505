@@ -108,6 +108,7 @@ internal static class Program
         Tests.Add(("sim: the ack covers only client time the server already simulated", SimCorrectionAck));
         Tests.Add(("sim: corrections go out at 2 Hz only after real movement, with the v7 trailer", SimCorrectionRateAndDeadZone));
         Tests.Add(("sim: a one-frame jump tap still jumps through the input queue", SimJumpTapLatch));
+        MetricsTests.Register();
         MoveTests.Register();
         MovementTests.Register();
         GeometryMotionTests.Register();
