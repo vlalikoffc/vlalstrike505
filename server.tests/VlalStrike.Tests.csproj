@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>VlalStrike.Tests</AssemblyName>
+    <RootNamespace>VlalStrike.Tests</RootNamespace>
+    <!-- /storage is mounted noexec: never build a native apphost, run the dll. -->
+    <UseAppHost>false</UseAppHost>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../server/VlalStrike.Server.csproj" />
+  </ItemGroup>
+</Project>

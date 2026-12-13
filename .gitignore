@@ -21,3 +21,7 @@ exports/ripper.log
 *.keystore
 *.pass
 certs/*.bks
+
+# Server projects are source, not Unity-generated: keep them in git
+!server/*.csproj
+!server.tests/*.csproj

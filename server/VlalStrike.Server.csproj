@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>VlalStrike.Server</AssemblyName>
+    <RootNamespace>VlalStrike.Server</RootNamespace>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- One archive with every map asset, embedded into the assembly so a
+         published server runs without a maps/ directory on the host. -->
+    <EmbeddedMapsZip>$(BaseIntermediateOutputPath)embedded-maps.zip</EmbeddedMapsZip>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Клиентская математика движения: один файл для сервера и клиента.
+         Копия в клиенте сверяется по sha256 (tools/sync-shared.sh). -->
+    <Compile Include="..\shared\MoveSim.cs" Link="MoveSim.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="LiteNetLib" Version="1.3.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedMapFiles Include="maps/**/*.vlmap;maps/**/*.props.json;maps/manifest.json;maps/modes.json;maps/triggers.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The zip is produced by PackEmbeddedMaps below, before resources are
+         resolved. A single embedded resource keeps the assembly tidy and lets
+         the runtime open one ZipArchive instead of dozens of streams. -->
+    <EmbeddedResource Include="$(EmbeddedMapsZip)" LogicalName="VlalStrike.Server.embedded-maps.zip" />
+  </ItemGroup>
+  <Target Name="PackEmbeddedMaps" BeforeTargets="PrepareForBuild" Inputs="@(EmbeddedMapFiles)" Outputs="$(EmbeddedMapsZip)">
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)/maps')" Text="maps/ is missing: the server embeds map data at build time" />
+    <MakeDir Directories="$(BaseIntermediateOutputPath)" />
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/maps" DestinationFile="$(EmbeddedMapsZip)" Overwrite="true" />
+    <Message Importance="high" Text="embedded maps: $(EmbeddedMapsZip)" />
+  </Target>
+</Project>
