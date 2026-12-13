@@ -34,7 +34,7 @@ internal static class SpreadTests
 
     private static void AwwConeIsVisible()
     {
-        using Arena a = new(GameMode.Tdm, MovementTests.Builder.Flat());
+        using Arena a = new(GameMode.TeamDeathmatch, MovementTests.Builder.Flat());
         Player p = a.P;
         WeaponInfo awp = Weapon(8);
 
@@ -62,7 +62,7 @@ internal static class SpreadTests
 
     private static void GrowthIsPerWeapon()
     {
-        using Arena a = new(GameMode.Tdm, MovementTests.Builder.Flat());
+        using Arena a = new(GameMode.TeamDeathmatch, MovementTests.Builder.Flat());
         Player p = a.P;
         WeaponInfo spas = Weapon(25);
         a.Room.SelectWeapon(p, 2, 25, 0, a.Now);

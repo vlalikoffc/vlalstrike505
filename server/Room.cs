@@ -7,12 +7,6 @@ using VlalStrike.Shared;
 
 namespace VlalStrike.Server;
 
-public enum GameMode : byte
-{
-    Tdm = 0,
-    Zombie = 7
-}
-
 public enum RoundState : byte
 {
     Waiting = 0,
@@ -224,7 +218,7 @@ public sealed class Room
 
     private static readonly WeaponInfo FallbackWeapon = new(
         KnifeId, "Knife", WeaponClass.Knife, 0, 0, 1f, 0.4f, 1.5f, 100, 60, 40, 30,
-        5f, 0f, 1, 0.001f, false, 10, 0.1f, 0f, 0f);
+        5f, 0f, 1, 0.001f, false, 10, 0.1f, 0f, 0f, false, 0, 0f);
 
     private readonly Random _rng;
     private readonly Db _db;
@@ -306,7 +300,7 @@ public sealed class Room
         player.Velocity = Vector3.Zero;
         player.Grounded = false;
 
-        if (Mode == GameMode.Tdm)
+        if (Mode == GameMode.TeamDeathmatch)
         {
             int blue = 0, red = 0;
             foreach (Player p in Players.Values)
@@ -328,9 +322,9 @@ public sealed class Room
 
         if (now >= _rotationUntil)
         {
-            if (Mode == GameMode.Tdm && State == RoundState.Waiting)
+            if (Mode == GameMode.TeamDeathmatch && State == RoundState.Waiting)
                 BeginRound(now);
-            else if (Mode == GameMode.Zombie && State == RoundState.Waiting && Players.Count >= 2)
+            else if (Mode == GameMode.ZombieSurvival && State == RoundState.Waiting && Players.Count >= 2)
                 BeginRound(now);
         }
 
@@ -343,7 +337,7 @@ public sealed class Room
         if (!Players.Remove(playerId, out Player? player)) return null;
         MatchSummary summary = Settle(player);
         LastActivity = now;
-        if (Mode == GameMode.Zombie && State == RoundState.PlayRound && Players.Count > 0)
+        if (Mode == GameMode.ZombieSurvival && State == RoundState.PlayRound && Players.Count > 0)
         {
             if (HumansAlive() == 0) EndRound(2, now, "Zombies win");
         }
@@ -396,8 +390,8 @@ public sealed class Room
             case RoundState.Waiting:
                 if (now >= _rotationUntil)
                 {
-                    if (Mode == GameMode.Tdm && Players.Count >= 1) BeginRound(now);
-                    else if (Mode == GameMode.Zombie && Players.Count >= 2) BeginRound(now);
+                    if (Mode == GameMode.TeamDeathmatch && Players.Count >= 1) BeginRound(now);
+                    else if (Mode == GameMode.ZombieSurvival && Players.Count >= 2) BeginRound(now);
                 }
                 break;
             case RoundState.StartRound:
@@ -407,7 +401,7 @@ public sealed class Room
                 RoundTimer -= dt;
                 if (RoundTimer <= 0f)
                 {
-                    if (Mode == GameMode.Tdm)
+                    if (Mode == GameMode.TeamDeathmatch)
                         EndRound(ScoreBlue == ScoreRed ? 0 : (ScoreBlue > ScoreRed ? 1 : 2), now, "Time", true);
                     else
                         EndRound(1, now, "Survivors win");
@@ -583,7 +577,7 @@ public sealed class Room
     private void BeginRound(float now)
     {
         LastMessage = "";
-        if (Mode == GameMode.Tdm)
+        if (Mode == GameMode.TeamDeathmatch)
         {
             State = RoundState.PlayRound;
             RoundTimer = TdmRoundTime;
@@ -613,7 +607,7 @@ public sealed class Room
 
     private void StartPlay(float now)
     {
-        if (Mode == GameMode.Zombie)
+        if (Mode == GameMode.ZombieSurvival)
         {
             int count = Players.Count >= 8 ? 2 : 1;
             List<Player> list = Players.Values.ToList();
@@ -631,8 +625,8 @@ public sealed class Room
         }
 
         State = RoundState.PlayRound;
-        RoundTimer = Mode == GameMode.Zombie ? ZombieRoundTime : TdmRoundTime;
-        BroadcastRound(Mode == GameMode.Zombie ? "Infestation started" : "Round started");
+        RoundTimer = Mode == GameMode.ZombieSurvival ? ZombieRoundTime : TdmRoundTime;
+        BroadcastRound(Mode == GameMode.ZombieSurvival ? "Infestation started" : "Round started");
         SendPlayers();
     }
 
@@ -643,20 +637,20 @@ public sealed class Room
 
         // TDM scores are kill counts, so the round winner does not add a point.
         // Zombie scores are round wins, so the winning team gets one.
-        if (Mode == GameMode.Zombie)
+        if (Mode == GameMode.ZombieSurvival)
         {
             if (winner == 1) ScoreBlue++;
             else if (winner == 2) ScoreRed++;
         }
 
         bool over = matchOver ||
-                    (Mode == GameMode.Zombie && (ScoreBlue >= ZombieMaxScore || ScoreRed >= ZombieMaxScore));
+                    (Mode == GameMode.ZombieSurvival && (ScoreBlue >= ZombieMaxScore || ScoreRed >= ZombieMaxScore));
         _matchOver = over;
         StateUntil = now + (over ? MatchEndDelay : RoundEndDelay);
 
         if (over)
         {
-            if (Mode == GameMode.Tdm)
+            if (Mode == GameMode.TeamDeathmatch)
                 message = winner == 1 ? "Blue wins the match" : winner == 2 ? "Red wins the match" : "Match draw";
             else
                 message = ScoreBlue >= ZombieMaxScore ? "Survivors win the match" : "Zombies win the match";
@@ -786,7 +780,7 @@ public sealed class Room
         p.Motor = MoveState.Create(p.Position);
         p.MoveAcc = 0f;
 
-        if (Mode == GameMode.Zombie && p.Zombie)
+        if (Mode == GameMode.ZombieSurvival && p.Zombie)
         {
             p.Team = 2;
             p.MaxHealth = 1000;
@@ -1425,7 +1419,7 @@ public sealed class Room
 
     private bool IsFriendly(Player a, Player b)
     {
-        if (Mode == GameMode.Tdm) return a.Team == b.Team;
+        if (Mode == GameMode.TeamDeathmatch) return a.Team == b.Team;
         return a.Zombie == b.Zombie;
     }
 
@@ -1482,7 +1476,7 @@ public sealed class Room
             (long money, long xp) = KillReward(killer.Zombie, headshot);
             killer.PendingMoney += money;
             killer.PendingXp += xp;
-            if (Mode == GameMode.Tdm)
+            if (Mode == GameMode.TeamDeathmatch)
             {
                 if (killer.Team == 1) ScoreBlue++;
                 else if (killer.Team == 2) ScoreRed++;
@@ -1506,13 +1500,13 @@ public sealed class Room
         w.Put(point.X); w.Put(point.Y); w.Put(point.Z);
         Broadcast(w.CopyData(), DeliveryMethod.ReliableOrdered);
 
-        if (Mode == GameMode.Zombie && victim.Team == 1)
+        if (Mode == GameMode.ZombieSurvival && victim.Team == 1)
         {
             victim.Zombie = true;
             victim.Team = 2;
             if (HumansAlive() == 0) EndRound(2, now, "Zombies win");
         }
-        else if (Mode == GameMode.Tdm)
+        else if (Mode == GameMode.TeamDeathmatch)
         {
             if (ScoreBlue >= TdmMaxScore) EndRound(1, now, "Blue win", true);
             else if (ScoreRed >= TdmMaxScore) EndRound(2, now, "Red win", true);
@@ -1522,7 +1516,7 @@ public sealed class Room
 
     private (long money, long xp) KillReward(bool killerZombie, bool headshot)
     {
-        if (Mode == GameMode.Tdm)
+        if (Mode == GameMode.TeamDeathmatch)
             return headshot ? (7, 10) : (3, 5);
 
         // Zombie survival, same values the client used locally:
@@ -1701,7 +1695,7 @@ public sealed class Room
         // (1) slot validation: this is the only thing that decides damage,
         // ammo and the weapon table row.
         if (slot > 2) return;
-        if (Mode == GameMode.Zombie && p.Zombie)
+        if (Mode == GameMode.ZombieSurvival && p.Zombie)
         {
             slot = 0;
             weaponId = KnifeId;
@@ -1806,7 +1800,7 @@ public sealed class Room
 
     public void SetTeam(Player p, int team, float now)
     {
-        if (Mode != GameMode.Tdm) return;
+        if (Mode != GameMode.TeamDeathmatch) return;
         if (team != 1 && team != 2) return;
 
         // Picking the team you already have used to force a respawn: that was
@@ -2014,7 +2008,7 @@ public sealed class Room
         PlayerInputQueue? input = PlayerInputs.Find(p.Id);
         StringBuilder sb = new(256);
         sb.Append("R0 room=").Append(Id)
-          .Append(" mode=").Append(Mode == GameMode.Zombie ? 'Z' : 'T')
+          .Append(" mode=").Append(Mode == GameMode.ZombieSurvival ? 'Z' : 'T')
           .Append(" tick=").Append(TickCount)
           .Append(" id=").Append(p.Id)
           .Append(" bot=").Append(p.IsBot ? '1' : '0')

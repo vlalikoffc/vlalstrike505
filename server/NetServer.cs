@@ -405,7 +405,7 @@ public sealed class NetServer
         string mapKey = reader.GetString();
         byte maxPlayers = reader.GetByte();
 
-        if (mode != (byte)GameMode.Tdm && mode != (byte)GameMode.Zombie)
+        if (mode != (byte)GameMode.TeamDeathmatch && mode != (byte)GameMode.ZombieSurvival)
         {
             Reject(session, "Unknown mode");
             return;

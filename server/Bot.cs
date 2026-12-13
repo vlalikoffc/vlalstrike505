@@ -2021,7 +2021,7 @@ public static class Bot
 
         private MapData? ResolveMap(string map, string category)
         {
-            return MapLookup.Find(Shared.Maps, map, category, Mode == (byte)GameMode.Zombie);
+            return MapLookup.Find(Shared.Maps, map, category, Mode == (byte)GameMode.ZombieSurvival);
         }
 
         private void CreateOrJoin(NetPeer peer)
@@ -4356,8 +4356,8 @@ public static class Bot
             _minTarget = Math.Max(1, minTarget);
             _maxTarget = Math.Max(_minTarget, Math.Min(maxTarget, Math.Max(1, clients.Count)));
             _targetRooms = Math.Clamp(rooms, 1, 64);
-            IReadOnlyList<string> tdmMaps = ModeMaps(GameMode.Tdm);
-            IReadOnlyList<string> zombieMaps = ModeMaps(GameMode.Zombie);
+            IReadOnlyList<string> tdmMaps = ModeMaps(GameMode.TeamDeathmatch);
+            IReadOnlyList<string> zombieMaps = ModeMaps(GameMode.ZombieSurvival);
             _zombieRooms = Math.Clamp((int)MathF.Round(_targetRooms * 0.4f), 1, _targetRooms);
             // A map set without zombie variants must not waste every room
             // attempt on a mode that cannot open; shift those rooms to tdm.
@@ -4374,7 +4374,7 @@ public static class Bot
         private IReadOnlyList<string> ModeMaps(GameMode mode)
         {
             return _shared.Rules?.For(mode) ??
-                   (mode == GameMode.Zombie ? MapRules.Default.Zombie : MapRules.Default.Tdm);
+                   (mode == GameMode.ZombieSurvival ? MapRules.Default.Zombie : MapRules.Default.Tdm);
         }
 
         public void Tick(float now)
@@ -4463,20 +4463,20 @@ public static class Bot
             {
                 if (bot.CreateRoom < 0) continue;
                 pendingCreates++;
-                if (bot.CreateRoom == (int)GameMode.Zombie) pendingZombie++;
+                if (bot.CreateRoom == (int)GameMode.ZombieSurvival) pendingZombie++;
                 else pendingTdm++;
             }
 
             int liveTdm = 0, liveZombie = 0;
             foreach (RoomEntry room in _shared.Rooms)
             {
-                if (room.Mode == (byte)GameMode.Zombie) liveZombie++;
+                if (room.Mode == (byte)GameMode.ZombieSurvival) liveZombie++;
                 else liveTdm++;
             }
             int botTdm = 0, botZombie = 0;
             foreach (int id in _botRooms)
             {
-                if (_botRoomModes.TryGetValue(id, out byte m) && m == (byte)GameMode.Zombie) botZombie++;
+                if (_botRoomModes.TryGetValue(id, out byte m) && m == (byte)GameMode.ZombieSurvival) botZombie++;
                 else botTdm++;
             }
 
@@ -4504,7 +4504,7 @@ public static class Bot
                 BotClient? creator = FindFreeClient();
                 if (creator != null)
                 {
-                    if (CreateBotRoom(creator, makeZombie ? (byte)GameMode.Zombie : (byte)GameMode.Tdm, now))
+                    if (CreateBotRoom(creator, makeZombie ? (byte)GameMode.ZombieSurvival : (byte)GameMode.TeamDeathmatch, now))
                         _nextRoomsAt = now + (knownRooms < _targetRooms ? 1.0f : 6f) + (float)_rng.NextDouble();
                     else
                         _nextRoomsAt = now + 3f;
@@ -4631,19 +4631,19 @@ public static class Bot
             }
 
             creator.CreateRoom = mode;
-            creator.CreateRoomName = "Auto " + (mode == (byte)GameMode.Zombie ? "Zombie " : "TDM ") + map.Name;
+            creator.CreateRoomName = "Auto " + (mode == (byte)GameMode.ZombieSurvival ? "Zombie " : "TDM ") + map.Name;
             creator.RequestedMap = map.Name;
             creator.DesiredRoom = 0;
             creator.LastJoinTry = 0f;
             creator.AutoCreatedRoom = false;
-            Trace($"[auto] {creator.Name} creates {(mode == (byte)GameMode.Zombie ? "zombie" : "tdm")} room on {map.Name}");
+            Trace($"[auto] {creator.Name} creates {(mode == (byte)GameMode.ZombieSurvival ? "zombie" : "tdm")} room on {map.Name}");
             return true;
         }
 
         private MapData? PickMap(byte mode)
         {
-            Queue<string> queue = mode == (byte)GameMode.Zombie ? _zombieQueue : _tdmQueue;
-            IReadOnlyList<string> names = ModeMaps(mode == (byte)GameMode.Zombie ? GameMode.Zombie : GameMode.Tdm);
+            Queue<string> queue = mode == (byte)GameMode.ZombieSurvival ? _zombieQueue : _tdmQueue;
+            IReadOnlyList<string> names = ModeMaps(mode == (byte)GameMode.ZombieSurvival ? GameMode.ZombieSurvival : GameMode.TeamDeathmatch);
 
             HashSet<string> used = new(StringComparer.OrdinalIgnoreCase);
             foreach (RoomEntry room in _shared.Rooms) used.Add(room.Map);
@@ -4657,7 +4657,7 @@ public static class Bot
                 if (queue.Count == 0) break;
                 string name = queue.Dequeue();
                 if (used.Contains(name)) continue;
-                string key = mode == (byte)GameMode.Zombie ? name + "#zombie" : name;
+                string key = mode == (byte)GameMode.ZombieSurvival ? name + "#zombie" : name;
                 if (!_shared.Maps.TryGetValue(key, out MapData? map)) continue;
                 _lastPickedMap = name;
                 return map;
@@ -4668,7 +4668,7 @@ public static class Bot
             List<string> fallback = new();
             foreach (string name in names)
             {
-                string key = mode == (byte)GameMode.Zombie ? name + "#zombie" : name;
+                string key = mode == (byte)GameMode.ZombieSurvival ? name + "#zombie" : name;
                 if (!name.Equals(_lastPickedMap, StringComparison.OrdinalIgnoreCase) &&
                     _shared.Maps.ContainsKey(key))
                     fallback.Add(name);
@@ -4678,13 +4678,13 @@ public static class Bot
 
             string pick = fallback[_rng.Next(fallback.Count)];
             _lastPickedMap = pick;
-            string pickKey = mode == (byte)GameMode.Zombie ? pick + "#zombie" : pick;
+            string pickKey = mode == (byte)GameMode.ZombieSurvival ? pick + "#zombie" : pick;
             return _shared.Maps.TryGetValue(pickKey, out MapData? chosen) ? chosen : null;
         }
 
         private void RefillQueue(Queue<string> queue, IReadOnlyList<string> names)
         {
-            HashSet<string> zombieMaps = new(ModeMaps(GameMode.Zombie), StringComparer.OrdinalIgnoreCase);
+            HashSet<string> zombieMaps = new(ModeMaps(GameMode.ZombieSurvival), StringComparer.OrdinalIgnoreCase);
             List<string> preferred = new();
             List<string> reserved = new();
 

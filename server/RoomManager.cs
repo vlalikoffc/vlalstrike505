@@ -53,7 +53,7 @@ public sealed class RoomManager
         foreach (RoomInfo room in Snapshot())
         {
             if (sb.Length > 0) sb.Append("; ");
-            sb.Append(room.Id).Append(':').Append(room.Mode == GameMode.Zombie ? "Z" : "T")
+            sb.Append(room.Id).Append(':').Append(room.Mode == GameMode.ZombieSurvival ? "Z" : "T")
               .Append('/').Append(room.Map).Append('(').Append(room.Players).Append('/').Append(room.Max).Append(')');
         }
         return sb.ToString();
@@ -115,7 +115,7 @@ public sealed class RoomManager
 
     private IReadOnlyList<MapData> Rotation(GameMode mode)
     {
-        bool zombie = mode == GameMode.Zombie;
+        bool zombie = mode == GameMode.ZombieSurvival;
         List<MapData> list = new();
         HashSet<MapData> seen = new();
         foreach (MapData map in _maps.Values)
@@ -130,7 +130,7 @@ public sealed class RoomManager
 
     private MapData? FindMap(string key, GameMode mode)
     {
-        bool zombie = mode == GameMode.Zombie;
+        bool zombie = mode == GameMode.ZombieSurvival;
         if (!string.IsNullOrWhiteSpace(key))
         {
             MapData? exact = MapLookup.Find(_maps, key, "", zombie);

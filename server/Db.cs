@@ -8,6 +8,8 @@ public sealed class Profile
 {
     public string AccountId = "";
     public string Name = "";
+    /// <summary>Clan tag from the client profile (SetClan), same length rule as the nick.</summary>
+    public string Clan = "";
     public long Currency;
     public long Xp;
     public int Level = 1;
@@ -126,6 +128,13 @@ CREATE TABLE IF NOT EXISTS inventory (
     PRIMARY KEY (account_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS inventory_account ON inventory(account_id);
+CREATE TABLE IF NOT EXISTS weapon_stats (
+    account_id TEXT NOT NULL,
+    weapon_id INTEGER NOT NULL,
+    skin_id INTEGER NOT NULL,
+    kills INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account_id, weapon_id, skin_id)
+);
 CREATE TABLE IF NOT EXISTS bot_state (
     account_id TEXT PRIMARY KEY,
     primary_id INTEGER NOT NULL DEFAULT 12,
@@ -152,6 +161,9 @@ CREATE TABLE IF NOT EXISTS bot_state (
             EnsureColumn(c, "headshots", "INTEGER NOT NULL DEFAULT 0");
             EnsureColumn(c, "gold", "INTEGER NOT NULL DEFAULT 0");
             EnsureColumn(c, "is_bot", "INTEGER NOT NULL DEFAULT 0");
+            // 5.0.5 profile: clan shown on the scoreboard. Length rule is the
+            // nick rule (NameRules.MaxLength), so a TEXT column is enough.
+            EnsureColumn(c, "clan", "TEXT NOT NULL DEFAULT ''");
 
             using (SqliteCommand idx = c.CreateCommand())
             {
@@ -243,7 +255,7 @@ VALUES ($id, $hash, '', $now, $now)";
         using (SqliteCommand cmd = c.CreateCommand())
         {
             cmd.CommandText = @"SELECT a.name, a.currency, a.xp, a.level, a.kills, a.deaths, a.headshots, a.gold, a.is_bot,
-COALESCE(b.player_skin, 0)
+a.clan, COALESCE(b.player_skin, 0)
 FROM accounts a LEFT JOIN bot_state b ON b.account_id = a.id WHERE a.id = $id";
             cmd.Parameters.AddWithValue("$id", accountId);
             using SqliteDataReader r = cmd.ExecuteReader();
@@ -258,7 +270,8 @@ FROM accounts a LEFT JOIN bot_state b ON b.account_id = a.id WHERE a.id = $id";
                 profile.Headshots = r.GetInt32(6);
                 profile.Gold = r.GetInt64(7);
                 profile.IsBot = r.GetInt32(8) != 0;
-                profile.PlayerSkin = r.GetInt32(9);
+                profile.Clan = r.GetString(9);
+                profile.PlayerSkin = r.GetInt32(10);
             }
         }
         using (SqliteCommand cmd = c.CreateCommand())
@@ -281,6 +294,58 @@ FROM accounts a LEFT JOIN bot_state b ON b.account_id = a.id WHERE a.id = $id";
             cmd.Parameters.AddWithValue("$name", name);
             cmd.Parameters.AddWithValue("$id", accountId);
             return cmd.ExecuteNonQuery() > 0;
+        }
+    }
+
+    /// <summary>Sets the clan tag. Empty clears it; the client uses the same
+    /// length rule as the nick (NameRules), so anything longer is refused.</summary>
+    public bool SetClan(string accountId, string clan)
+    {
+        clan = (clan ?? "").Trim();
+        if (clan.Length > NameRules.MaxLength) return false;
+        lock (_lock)
+        {
+            using SqliteConnection c = Open();
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "UPDATE accounts SET clan = $clan WHERE id = $id";
+            cmd.Parameters.AddWithValue("$clan", clan);
+            cmd.Parameters.AddWithValue("$id", accountId);
+            return cmd.ExecuteNonQuery() > 0;
+        }
+    }
+
+    /// <summary>Adds kills to the per-weapon/skin FireStat counter (6 digits on the gun).</summary>
+    public void AddWeaponKills(string accountId, int weaponId, int skinId, int kills = 1)
+    {
+        if (kills <= 0) return;
+        lock (_lock)
+        {
+            using SqliteConnection c = Open();
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = @"INSERT INTO weapon_stats (account_id, weapon_id, skin_id, kills)
+VALUES ($id, $weapon, $skin, $kills)
+ON CONFLICT(account_id, weapon_id, skin_id) DO UPDATE SET kills = kills + excluded.kills";
+            cmd.Parameters.AddWithValue("$id", accountId);
+            cmd.Parameters.AddWithValue("$weapon", weaponId);
+            cmd.Parameters.AddWithValue("$skin", skinId);
+            cmd.Parameters.AddWithValue("$kills", kills);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Kills counted for one weapon/skin pair of the account.</summary>
+    public long GetWeaponKills(string accountId, int weaponId, int skinId)
+    {
+        lock (_lock)
+        {
+            using SqliteConnection c = Open();
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT kills FROM weapon_stats WHERE account_id = $id AND weapon_id = $weapon AND skin_id = $skin";
+            cmd.Parameters.AddWithValue("$id", accountId);
+            cmd.Parameters.AddWithValue("$weapon", weaponId);
+            cmd.Parameters.AddWithValue("$skin", skinId);
+            object? value = cmd.ExecuteScalar();
+            return value == null ? 0 : Convert.ToInt64(value);
         }
     }
 

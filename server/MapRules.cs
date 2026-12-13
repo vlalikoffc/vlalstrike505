@@ -147,8 +147,8 @@ public sealed class MapRules
     public bool Allows(GameMode mode, string mapName)
     {
         if (string.IsNullOrWhiteSpace(mapName)) return false;
-        return mode == GameMode.Zombie ? _zombieSet.Contains(mapName) : _tdmSet.Contains(mapName);
+        return mode == GameMode.ZombieSurvival ? _zombieSet.Contains(mapName) : _tdmSet.Contains(mapName);
     }
 
-    public IReadOnlyList<string> For(GameMode mode) => mode == GameMode.Zombie ? Zombie : Tdm;
+    public IReadOnlyList<string> For(GameMode mode) => mode == GameMode.ZombieSurvival ? Zombie : Tdm;
 }

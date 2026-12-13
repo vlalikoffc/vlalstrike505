@@ -87,7 +87,7 @@ internal static class Program
         Tests.Add(("weapon: zero ammo on every gun falls back to the knife", AllSlotsDryFallsBackToKnife));
         Tests.Add(("weapon: zombie keeps the knife and cannot reload or switch to the rifle", ZombieUsesKnifeOnly));
         Tests.Add(("weapon: respawn after going dry returns to slot 2 with full magazines", RespawnReturnsToPrimary));
-        Tests.Add(("weapon table: 38 client weapons decoded, AK-47 matches the asset", WeaponTableDecoded));
+        Tests.Add(("weapon table: 46 client weapons decoded, AK-47 matches the asset", WeaponTableDecoded));
         Tests.Add(("spread: 10 AK shots spend 10 rounds and cap the crosshair, 1 s decays it to 5", AccuracyGrowthAndDecay));
         Tests.Add(("shotgun: one trigger pull fires every pellet and each pellet does zone damage", ShotgunPelletsDamage));
         Tests.Add(("weapon: an id of another class or an unknown id is refused whole", WrongClassWeaponRejected));
@@ -115,6 +115,7 @@ internal static class Program
         LagCompTests.Register();
         SpreadTests.Register();
         WeaponUpgradeTests.Register();
+        ParityDataTests.Register();
         BotProfileTests.Register();
         BotCareerTests.Register();
         PlayersTrailerTests.Register();
@@ -441,7 +442,7 @@ internal static class Program
 
     private static void ZombieUsesKnifeOnly()
     {
-        using Arena a = new(GameMode.Zombie);
+        using Arena a = new(GameMode.ZombieSurvival);
         Player p = a.P;
         a.AddDummy(2); // в зомби-режиме раунд стартует только с двумя телами
         a.Step(Room.InfestationDelay + 0.2f); // StartRound -> PlayRound
@@ -506,14 +507,14 @@ internal static class Program
     /// </summary>
     private static void WeaponTableDecoded()
     {
-        Check.Eq(38, Weapons.All.Length, "all 38 client weapons decoded");
+        Check.Eq(46, Weapons.All.Length, "all 46 client weapons decoded");
 
         Check.True(Weapons.TryGet(1, out WeaponInfo ak), "AK-47 id 1 is in the table");
         Check.Eq("AK-47", ak.Name, "AK name decrypted from ObscuredString");
         Check.Eq(WeaponClass.Rifle, ak.Class, "AK class");
         Check.Eq(30, ak.Mag, "AK client Ammo (magazine)");
         Check.Eq(90, ak.Reserve, "AK client MaxAmmo (spare pool)");
-        Check.Near(0.1f, ak.Interval, 1e-6f, "AK FireRate");
+        Check.Near(0.095f, ak.Interval, 1e-6f, "AK FireRate (5.0.5: 0.095, was 0.1)");
         Check.Near(2f, ak.ReloadTime, 1e-6f, "AK ReloadTime");
         Check.Near(12f, ak.FireAccuracy, 1e-6f, "AK FireAccuracy");
         // The old research note claimed 81.5; the asset and the 608 APK both
@@ -526,7 +527,7 @@ internal static class Program
 
         foreach (WeaponInfo w in Weapons.All)
         {
-            Check.True(w.Id >= 1 && w.Id <= 38, $"weapon id {w.Id} is in range");
+            Check.True(w.Id >= 1 && w.Id <= 46, $"weapon id {w.Id} is in range");
             Check.True(w.Class is WeaponClass.Knife or WeaponClass.Pistol or WeaponClass.Rifle,
                 $"{w.Name} has a known class");
             Check.True(w.UsesAmmo == (w.Class != WeaponClass.Knife),
@@ -594,7 +595,7 @@ internal static class Program
     {
         // Flat floor, fixed spawns: this test is about pellets, not about the
         // random corner of a real map the spawner happened to pick.
-        using Arena a = new(GameMode.Tdm, MovementTests.Builder.Flat());
+        using Arena a = new(GameMode.TeamDeathmatch, MovementTests.Builder.Flat());
         Player p = a.P;
         Player dummy = a.AddDummy(2);
         Check.True(p.Team != dummy.Team, "shooting range target is an enemy");
@@ -1839,7 +1840,7 @@ internal sealed class Arena : IDisposable
     public float Now = 100f;
     public LoopbackPeer Net => _net;
 
-    public Arena(GameMode mode = GameMode.Tdm) : this(mode, Program.TestMap)
+    public Arena(GameMode mode = GameMode.TeamDeathmatch) : this(mode, Program.TestMap)
     {
     }
 
@@ -1970,7 +1971,7 @@ internal sealed class TestClient : IDisposable
         w.Put(Protocol.CCreateRoom);
         w.Put("TestArena");
         w.Put("");
-        w.Put((byte)GameMode.Tdm);
+        w.Put((byte)GameMode.TeamDeathmatch);
         w.Put("Bust");
         w.Put((byte)8);
         Send(w);

@@ -15,11 +15,11 @@ internal static class WeaponUpgradeTests
 {
     public static void Register()
     {
-        Program.AddTest(("upgrades: 31 weapons have 3 shop tiers, 7 are \"Upgrades: []\"", Shape));
-        Program.AddTest(("upgrades: AK-47 L1..L3 are the asset numbers (L3 = 40 rounds, 0.097 s, 2.2)", Ak47));
+        Program.AddTest(("upgrades: 35 weapons have 3 shop tiers, 11 are \"Upgrades: []\"", Shape));
+        Program.AddTest(("upgrades: AK-47 L1..L3 are the asset numbers (L3 = 40 rounds, 0.091 s, 2.2)", Ak47));
         Program.AddTest(("upgrades: AWP L1..L3 and the knife tiers match the asset", AwpAndKnife));
         Program.AddTest(("upgrades: level 0 is the base row, empty tiers stay base, levels clamp", LevelsAndClamp));
-        Program.AddTest(("upgrades: every tier improves, except the AWP L2 FireAccuracy quirk", TiersOnlyImprove));
+        Program.AddTest(("upgrades: every tier improves, except the three asset quirks", TiersOnlyImprove));
         Program.AddTest(("upgrades: a tier never touches reload, distance, pellets or scope", TierKeepsTheRest));
     }
 
@@ -54,7 +54,7 @@ internal static class WeaponUpgradeTests
 
     private static void Shape()
     {
-        Check.Eq(38, Weapons.All.Length, "38 client weapons decoded");
+        Check.Eq(46, Weapons.All.Length, "46 client weapons decoded");
 
         List<string> withoutTiers = new();
         foreach (WeaponInfo w in Weapons.All)
@@ -70,24 +70,24 @@ internal static class WeaponUpgradeTests
             }
         }
 
-        Check.Eq(31, Weapons.All.Count(w => w.HasUpgrades), "31 weapons are upgradeable");
-        // These seven shop entries are serialized as "Upgrades: []" in the asset,
-        // so the client never offers them an upgrade (mStoreWeapons hides the button).
-        Check.Eq("Zombie,Shield,Karambit,Hunting knife,Bayonet,Combat knife,Falchion",
-            string.Join(",", withoutTiers), "the 7 weapons without tiers");
+        Check.Eq(35, Weapons.All.Count(w => w.HasUpgrades), "35 weapons are upgradeable");
+        // These eleven shop entries are serialized as "Upgrades: []" in the 5.0.5
+        // asset (3.7.0 had 7), so the client never offers them an upgrade.
+        Check.Eq("Zombie,Shield,Karambit,Hunting knife,Bayonet,Combat knife,Falchion,Gut knife,Bowie,Daggers,Box",
+            string.Join(",", withoutTiers), "the 11 weapons without tiers");
     }
 
     private static void Ak47()
     {
         WeaponInfo ak = Row(1);
-        Check.Near(0.1f, ak.Interval, 1e-6f, "AK base FireRate");
+        Check.Near(0.095f, ak.Interval, 1e-6f, "AK base FireRate (5.0.5)");
         Check.Eq(30, ak.Mag, "AK base magazine");
         Check.Near(2.5f, ak.Accuracy, 1e-6f, "AK base Accuracy");
 
         WeaponUpgrade l1 = Tier(ak, 1);
         Check.Eq(33, l1.Mag, "AK L1 Ammo");
         Check.Eq(100, l1.Reserve, "AK L1 MaxAmmo");
-        Check.Near(0.099f, l1.Interval, 1e-6f, "AK L1 FireRate");
+        Check.Near(0.095f, l1.Interval, 1e-6f, "AK L1 FireRate");
         Check.Near(2.4f, l1.Accuracy, 1e-6f, "AK L1 Accuracy");
         Check.Near(12f, l1.FireAccuracy, 1e-6f, "AK L1 FireAccuracy");
         Check.Near(0.021f, l1.Mass, 1e-6f, "AK L1 Mass");
@@ -99,7 +99,7 @@ internal static class WeaponUpgradeTests
         WeaponUpgrade l2 = Tier(ak, 2);
         Check.Eq(37, l2.Mag, "AK L2 Ammo");
         Check.Eq(110, l2.Reserve, "AK L2 MaxAmmo");
-        Check.Near(0.098f, l2.Interval, 1e-6f, "AK L2 FireRate");
+        Check.Near(0.093f, l2.Interval, 1e-6f, "AK L2 FireRate");
         Check.Near(2.4f, l2.Accuracy, 1e-6f, "AK L2 Accuracy");
         Check.Near(11f, l2.FireAccuracy, 1e-6f, "AK L2 FireAccuracy");
         Check.Eq(73, l2.DamageFace, "AK L2 face");
@@ -108,12 +108,12 @@ internal static class WeaponUpgradeTests
         WeaponUpgrade l3 = Tier(ak, 3);
         Check.Eq(40, l3.Mag, "AK L3 Ammo: the 40-round magazine the owner reported");
         Check.Eq(120, l3.Reserve, "AK L3 MaxAmmo");
-        Check.Near(0.097f, l3.Interval, 1e-6f, "AK L3 FireRate");
+        Check.Near(0.091f, l3.Interval, 1e-6f, "AK L3 FireRate");
         Check.Near(2.2f, l3.Accuracy, 1e-6f, "AK L3 Accuracy");
         Check.Near(10f, l3.FireAccuracy, 1e-6f, "AK L3 FireAccuracy");
         Check.Near(0.02f, l3.Mass, 1e-6f, "AK L3 Mass");
         Check.Eq(75, l3.DamageFace, "AK L3 face");
-        Check.Eq(45, l3.DamageBody, "AK L3 body");
+        Check.Eq(47, l3.DamageBody, "AK L3 body");
         Check.Eq(32, l3.DamageHand, "AK L3 hand");
         Check.Eq(29, l3.DamageLeg, "AK L3 leg");
 
@@ -194,7 +194,7 @@ internal static class WeaponUpgradeTests
         // invent a tier 4 either; it stays on the last tier the asset has.
         WeaponInfo high = Weapons.For(1, 99);
         Check.Eq(40, high.Mag, "level 99 clamps to AK L3 magazine");
-        Check.Near(0.097f, high.Interval, 1e-6f, "level 99 clamps to AK L3 FireRate");
+        Check.Near(0.091f, high.Interval, 1e-6f, "level 99 clamps to AK L3 FireRate");
 
         // Zombie knife (17) has no shop tiers: every level is the base row.
         WeaponInfo zombie = Row(17);
@@ -216,10 +216,18 @@ internal static class WeaponUpgradeTests
     {
         // The client shows nicer numbers for a bigger tier and the asset agrees:
         // magazine/reserve/damage grow, interval/accuracy/fire accuracy/mass shrink.
-        // The only exception is the AWP at L2, where FireAccuracy goes 18 -> 19
-        // (worse crosshair growth) while everything else improves. That is in the
-        // shipped asset, so it is decoded as-is and pinned here on purpose.
-        (int id, int level, string field) awpQuirk = (8, 2, nameof(WeaponUpgrade.FireAccuracy));
+        // Three shipped rows break that promise, so they are pinned by name
+        // instead of dropping the assertions for everything else:
+        //   Glock L1 face damage 51 < base 52 (5.0.5),
+        //   AWP L2 FireAccuracy 18 -> 19 (3.7.0 as well),
+        //   AUG L1 Accuracy 5.7 > base 4 and FireAccuracy 17 > base 13 (5.0.5).
+        HashSet<(int Id, int Level, string Field)> quirks = new()
+        {
+            (3, 1, nameof(WeaponUpgrade.DamageFace)),
+            (8, 2, nameof(WeaponUpgrade.FireAccuracy)),
+            (15, 1, nameof(WeaponUpgrade.Accuracy)),
+            (15, 1, nameof(WeaponUpgrade.FireAccuracy)),
+        };
 
         foreach (WeaponInfo w in Weapons.All)
         {
@@ -231,26 +239,38 @@ internal static class WeaponUpgradeTests
                 string at = $"{w.Name} L{level}";
                 Check.True(cur.Mag >= prev.Mag, $"{at}: magazine never shrinks");
                 Check.True(cur.Reserve >= prev.Reserve, $"{at}: reserve never shrinks");
-                Check.True(cur.DamageFace >= prev.DamageFace, $"{at}: face damage never shrinks");
-                Check.True(cur.DamageBody >= prev.DamageBody, $"{at}: body damage never shrinks");
                 Check.True(cur.DamageHand >= prev.DamageHand, $"{at}: hand damage never shrinks");
                 Check.True(cur.DamageLeg >= prev.DamageLeg, $"{at}: leg damage never shrinks");
                 Check.True(cur.Interval <= prev.Interval, $"{at}: never slower");
-                Check.True(cur.Accuracy <= prev.Accuracy, $"{at}: crosshair never wider");
                 Check.True(cur.Mass <= prev.Mass, $"{at}: never heavier");
 
-                bool quirk = awpQuirk == (w.Id, level, nameof(WeaponUpgrade.FireAccuracy));
-                if (!quirk)
+                if (!quirks.Contains((w.Id, level, nameof(WeaponUpgrade.DamageFace))))
+                    Check.True(cur.DamageFace >= prev.DamageFace, $"{at}: face damage never shrinks");
+                if (!quirks.Contains((w.Id, level, nameof(WeaponUpgrade.DamageBody))))
+                    Check.True(cur.DamageBody >= prev.DamageBody, $"{at}: body damage never shrinks");
+                if (!quirks.Contains((w.Id, level, nameof(WeaponUpgrade.Accuracy))))
+                    Check.True(cur.Accuracy <= prev.Accuracy, $"{at}: crosshair never wider");
+                if (!quirks.Contains((w.Id, level, nameof(WeaponUpgrade.FireAccuracy))))
                     Check.True(cur.FireAccuracy <= prev.FireAccuracy,
                         $"{at}: fire accuracy growth never worse");
                 prev = cur;
             }
         }
 
+        WeaponInfo glock = Row(3);
+        Check.Eq(52, glock.DamageFace, "Glock base face damage in 5.0.5");
+        Check.Eq(51, glock.AtLevel(1).DamageFace, "Glock L1 face damage is below the base (asset quirk)");
+
         WeaponInfo awp = Row(8);
         Check.Near(18f, awp.AtLevel(1).FireAccuracy, 1e-6f, "AWP L1 FireAccuracy");
         Check.Near(19f, awp.AtLevel(2).FireAccuracy, 1e-6f, "AWP L2 FireAccuracy (asset quirk)");
         Check.Near(19f, awp.AtLevel(3).FireAccuracy, 1e-6f, "AWP L3 FireAccuracy");
+
+        WeaponInfo aug = Row(15);
+        Check.Near(4f, aug.Accuracy, 1e-6f, "AUG base Accuracy in 5.0.5");
+        Check.Near(5.7f, aug.AtLevel(1).Accuracy, 1e-6f, "AUG L1 Accuracy is wider than the base");
+        Check.Near(13f, aug.FireAccuracy, 1e-6f, "AUG base FireAccuracy in 5.0.5");
+        Check.Near(17f, aug.AtLevel(1).FireAccuracy, 1e-6f, "AUG L1 FireAccuracy is worse than the base");
     }
 
     private static void TierKeepsTheRest()

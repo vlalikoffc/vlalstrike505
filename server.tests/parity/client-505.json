@@ -1,0 +1,5423 @@
+{
+ "clientVersion": "5.0.5",
+ "generator": "tools/gen_parity505.py",
+ "source": "client/Assets/Resources/others/GameSettings.asset, client/Assets/Resources/others/SceneManager.txt, client/Assets/Levels/Menu.unity (Block Strike 5.0.5)",
+ "weapons": [
+  {
+   "id": 1,
+   "name": "AK-47",
+   "class": "Rifle"
+  },
+  {
+   "id": 2,
+   "name": "Deagle",
+   "class": "Pistol"
+  },
+  {
+   "id": 3,
+   "name": "Glock",
+   "class": "Pistol"
+  },
+  {
+   "id": 4,
+   "name": "Knife",
+   "class": "Knife"
+  },
+  {
+   "id": 5,
+   "name": "M4A1",
+   "class": "Rifle"
+  },
+  {
+   "id": 6,
+   "name": "Magnum",
+   "class": "Pistol"
+  },
+  {
+   "id": 7,
+   "name": "UZI",
+   "class": "Rifle"
+  },
+  {
+   "id": 8,
+   "name": "AWP",
+   "class": "Rifle"
+  },
+  {
+   "id": 9,
+   "name": "Nova",
+   "class": "Rifle"
+  },
+  {
+   "id": 10,
+   "name": "Axe",
+   "class": "Knife"
+  },
+  {
+   "id": 11,
+   "name": "Bat",
+   "class": "Knife"
+  },
+  {
+   "id": 12,
+   "name": "UMP-45",
+   "class": "Rifle"
+  },
+  {
+   "id": 13,
+   "name": "USP-S",
+   "class": "Pistol"
+  },
+  {
+   "id": 14,
+   "name": "Springfield",
+   "class": "Rifle"
+  },
+  {
+   "id": 15,
+   "name": "AUG",
+   "class": "Rifle"
+  },
+  {
+   "id": 16,
+   "name": "Crowbar",
+   "class": "Knife"
+  },
+  {
+   "id": 17,
+   "name": "Zombie",
+   "class": "Knife"
+  },
+  {
+   "id": 18,
+   "name": "P90",
+   "class": "Rifle"
+  },
+  {
+   "id": 19,
+   "name": "FAMAS",
+   "class": "Rifle"
+  },
+  {
+   "id": 20,
+   "name": "Shield",
+   "class": "Rifle"
+  },
+  {
+   "id": 21,
+   "name": "TEC-9",
+   "class": "Pistol"
+  },
+  {
+   "id": 22,
+   "name": "Katana",
+   "class": "Knife"
+  },
+  {
+   "id": 23,
+   "name": "LSAT",
+   "class": "Rifle"
+  },
+  {
+   "id": 24,
+   "name": "SCAR",
+   "class": "Rifle"
+  },
+  {
+   "id": 25,
+   "name": "SPAS-12",
+   "class": "Rifle"
+  },
+  {
+   "id": 26,
+   "name": "AA-12",
+   "class": "Rifle"
+  },
+  {
+   "id": 27,
+   "name": "Five-seveN",
+   "class": "Pistol"
+  },
+  {
+   "id": 28,
+   "name": "Galil",
+   "class": "Rifle"
+  },
+  {
+   "id": 29,
+   "name": "G36",
+   "class": "Rifle"
+  },
+  {
+   "id": 30,
+   "name": "R700",
+   "class": "Rifle"
+  },
+  {
+   "id": 31,
+   "name": "Karambit",
+   "class": "Knife"
+  },
+  {
+   "id": 32,
+   "name": "Hunting knife",
+   "class": "Knife"
+  },
+  {
+   "id": 33,
+   "name": "Bayonet",
+   "class": "Knife"
+  },
+  {
+   "id": 34,
+   "name": "Combat knife",
+   "class": "Knife"
+  },
+  {
+   "id": 35,
+   "name": "Falchion",
+   "class": "Knife"
+  },
+  {
+   "id": 36,
+   "name": "Beretta",
+   "class": "Pistol"
+  },
+  {
+   "id": 37,
+   "name": "Sawed-Off",
+   "class": "Rifle"
+  },
+  {
+   "id": 38,
+   "name": "M249",
+   "class": "Rifle"
+  },
+  {
+   "id": 39,
+   "name": "MP5K",
+   "class": "Rifle"
+  },
+  {
+   "id": 40,
+   "name": "Gut knife",
+   "class": "Knife"
+  },
+  {
+   "id": 41,
+   "name": "FD-338",
+   "class": "Rifle"
+  },
+  {
+   "id": 42,
+   "name": "CZ-75",
+   "class": "Pistol"
+  },
+  {
+   "id": 43,
+   "name": "Hammer",
+   "class": "Knife"
+  },
+  {
+   "id": 44,
+   "name": "Bowie",
+   "class": "Knife"
+  },
+  {
+   "id": 45,
+   "name": "Daggers",
+   "class": "Knife"
+  },
+  {
+   "id": 46,
+   "name": "Box",
+   "class": "Knife"
+  }
+ ],
+ "skins": [
+  {
+   "weaponId": 1,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 1,
+   "name": "Blue Team",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 2,
+   "name": "Carbonite",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 3,
+   "name": "Forest",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 1,
+   "skinId": 4,
+   "name": "Frosted Edge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 5,
+   "name": "Opressor",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 6,
+   "name": "Red Team",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 7,
+   "name": "Zeblue",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 8,
+   "name": "Black Steel",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 9,
+   "name": "Orange",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 10,
+   "name": "Drumcore Redux",
+   "quality": 3,
+   "price": 150
+  },
+  {
+   "weaponId": 1,
+   "skinId": 11,
+   "name": "Marshmall",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 12,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 1,
+   "skinId": 13,
+   "name": "Host",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 1,
+   "skinId": 14,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 1,
+   "skinId": 15,
+   "name": "Real Power",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 16,
+   "name": "Experienced",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 17,
+   "name": "Three Colour",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 18,
+   "name": "Trexx",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 19,
+   "name": "Gold Sky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 20,
+   "name": "Carnage",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 21,
+   "name": "Easy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 22,
+   "name": "Bio Ware",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 23,
+   "name": "Breezy",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 24,
+   "name": "Noisy",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 25,
+   "name": "Shock",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 26,
+   "name": "P-War",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 27,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 1,
+   "skinId": 28,
+   "name": "Jlister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 29,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 30,
+   "name": "Wilderness",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 31,
+   "name": "Morrison",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 32,
+   "name": "Suicide",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 33,
+   "name": "Raft",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 34,
+   "name": "Continious",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 35,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 36,
+   "name": "Suppression",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 37,
+   "name": "Nureal",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 1,
+   "skinId": 38,
+   "name": "Cisterna",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 1,
+   "name": "G42A",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 2,
+   "name": "Agent",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 2,
+   "skinId": 3,
+   "name": "Execution",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 4,
+   "name": "Fade",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 2,
+   "skinId": 5,
+   "name": "Night Fog",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 6,
+   "name": "Sandy",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 7,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 2,
+   "skinId": 8,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 2,
+   "skinId": 9,
+   "name": "Darkside",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 10,
+   "name": "Navy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 11,
+   "name": "Leveling",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 12,
+   "name": "Bloody Pink",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 13,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 14,
+   "name": "Redmag",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 15,
+   "name": "Future",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 16,
+   "name": "Invader",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 17,
+   "name": "Evolution",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 18,
+   "name": "GuSix",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 19,
+   "name": "Chefir",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 20,
+   "name": "EdEx",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 2,
+   "skinId": 21,
+   "name": "Disgusting Unicorn",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 1,
+   "name": "3-4",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 2,
+   "name": "Baye",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 3,
+   "name": "Blured",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 4,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 3,
+   "skinId": 5,
+   "name": "Ice Cream",
+   "quality": 3,
+   "price": 75
+  },
+  {
+   "weaponId": 3,
+   "skinId": 6,
+   "name": "Infinity",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 7,
+   "name": "Lava",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 8,
+   "name": "Lizard",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 9,
+   "name": "Toxic",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 10,
+   "name": "Uchi",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 3,
+   "skinId": 11,
+   "name": "Violet Flowers",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 12,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 3,
+   "skinId": 13,
+   "name": "Banana",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 14,
+   "name": "Nozzle",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 15,
+   "name": "Rose",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 16,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 3,
+   "skinId": 17,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 3,
+   "skinId": 18,
+   "name": "Water Elemental",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 19,
+   "name": "Deadly Tornado",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 20,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 21,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 3,
+   "skinId": 22,
+   "name": "Heros",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 1,
+   "name": "Blacknife",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 2,
+   "name": "Bright",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 4,
+   "skinId": 3,
+   "name": "Cyan",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 4,
+   "name": "Fade",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 4,
+   "skinId": 5,
+   "name": "Gold",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 6,
+   "name": "Ocean",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 7,
+   "name": "Rusty",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 8,
+   "name": "Japan Edge",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 9,
+   "name": "Echotek",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 10,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 150
+  },
+  {
+   "weaponId": 4,
+   "skinId": 11,
+   "name": "Green Dream",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 12,
+   "name": "Booster",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 13,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 4,
+   "skinId": 14,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 15,
+   "name": "Necromor",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 16,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 17,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 18,
+   "name": "Wasteland",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 4,
+   "skinId": 19,
+   "name": "Opium",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 1,
+   "name": "A12",
+   "quality": 2,
+   "price": 75
+  },
+  {
+   "weaponId": 5,
+   "skinId": 2,
+   "name": "Bloody Rain",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 3,
+   "name": "Just Red",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 4,
+   "name": "Poisoned",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 5,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 5,
+   "skinId": 6,
+   "name": "Lighting Strike",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 7,
+   "name": "War Fox",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 8,
+   "name": "Hunger",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 9,
+   "name": "Lime",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 5,
+   "skinId": 10,
+   "name": "Evo",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 11,
+   "name": "Grass",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 5,
+   "skinId": 12,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 5,
+   "skinId": 13,
+   "name": "Trooper",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 5,
+   "skinId": 14,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 15,
+   "name": "Jlister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 16,
+   "name": "Avernade",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 17,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 18,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 19,
+   "name": "Uprising",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 20,
+   "name": "Cybotex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 21,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 22,
+   "name": "Suppression",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 23,
+   "name": "Toxic Shark",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 24,
+   "name": "Falled",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 25,
+   "name": "B-BOSMO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 5,
+   "skinId": 26,
+   "name": "Rufter",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 1,
+   "name": "Alien",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 2,
+   "name": "Deep",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 3,
+   "name": "Drago",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 4,
+   "name": "Dream",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 5,
+   "name": "Fake Gold",
+   "quality": 1,
+   "price": 25
+  },
+  {
+   "weaponId": 6,
+   "skinId": 6,
+   "name": "Voodoo",
+   "quality": 3,
+   "price": 75
+  },
+  {
+   "weaponId": 6,
+   "skinId": 7,
+   "name": "Bandage",
+   "quality": 4,
+   "price": 75
+  },
+  {
+   "weaponId": 6,
+   "skinId": 8,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 6,
+   "skinId": 9,
+   "name": "Unicron",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 10,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 11,
+   "name": "Lazerskull",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 6,
+   "skinId": 12,
+   "name": "Weenklock",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 1,
+   "name": "Evening",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 7,
+   "skinId": 2,
+   "name": "Ghost",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 3,
+   "name": "Red Racer",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 4,
+   "name": "Retro",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 5,
+   "name": "Violeta",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 6,
+   "name": "Night Line",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 7,
+   "name": "SkyLine",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 8,
+   "name": "Bandage",
+   "quality": 4,
+   "price": 75
+  },
+  {
+   "weaponId": 7,
+   "skinId": 9,
+   "name": "Impuls",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 10,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 11,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 12,
+   "name": "Ultimate",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 13,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 7,
+   "skinId": 14,
+   "name": "Croze",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 1,
+   "name": "Banana",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 2,
+   "name": "Desert Lord",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 3,
+   "name": "Dice",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 4,
+   "name": "Frosted Edge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 5,
+   "name": "Hyper Least",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 8,
+   "skinId": 6,
+   "name": "Neon",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 7,
+   "name": "Red Line",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 8,
+   "name": "Tiger Edge",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 9,
+   "name": "Watermelon",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 10,
+   "name": "Blood Strike",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 11,
+   "name": "White Pattern",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 12,
+   "name": "Another Day",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 13,
+   "name": "Bull",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 14,
+   "name": "Drumcore Redux",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 8,
+   "skinId": 15,
+   "name": "Lava Splash",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 16,
+   "name": "Neon Shadow",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 8,
+   "skinId": 17,
+   "name": "Knight",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 18,
+   "name": "Radioactive",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 19,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 8,
+   "skinId": 20,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 8,
+   "skinId": 21,
+   "name": "Super Strenght",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 22,
+   "name": "Universe",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 23,
+   "name": "Sector",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 24,
+   "name": "Gold Sky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 25,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 8,
+   "skinId": 26,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 27,
+   "name": "Injection",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 8,
+   "skinId": 28,
+   "name": "Purple Charge",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 1,
+   "name": "Classic",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 2,
+   "name": "Classic ++",
+   "quality": 2,
+   "price": 75
+  },
+  {
+   "weaponId": 9,
+   "skinId": 3,
+   "name": "Greed Speed",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 4,
+   "name": "Strange",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 5,
+   "name": "Western",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 6,
+   "name": "Colorite",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 9,
+   "skinId": 7,
+   "name": "Splasher",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 8,
+   "name": "Booster",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 9,
+   "skinId": 9,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 9,
+   "skinId": 10,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 9,
+   "skinId": 11,
+   "name": "Jlister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 12,
+   "name": "Zonez-X",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 13,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 14,
+   "name": "Bloody Pink",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 15,
+   "name": "Rexy",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 16,
+   "name": "Arizona",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 17,
+   "name": "Werol",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 9,
+   "skinId": 18,
+   "name": "Percent",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 1,
+   "name": "Deserted",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 2,
+   "name": "Elementary",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 3,
+   "name": "Fire",
+   "quality": 3,
+   "price": 75
+  },
+  {
+   "weaponId": 10,
+   "skinId": 4,
+   "name": "Killer",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 10,
+   "skinId": 5,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 10,
+   "skinId": 6,
+   "name": "Grader",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 7,
+   "name": "OW",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 8,
+   "name": "Enerfy Filled",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 10,
+   "skinId": 9,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 10,
+   "skinId": 10,
+   "name": "Radcool",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 10,
+   "skinId": 11,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 11,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 11,
+   "skinId": 1,
+   "name": "Black Tooth",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 11,
+   "skinId": 2,
+   "name": "Bump",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 11,
+   "skinId": 3,
+   "name": "Red Tooth",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 11,
+   "skinId": 4,
+   "name": "Wooden",
+   "quality": 3,
+   "price": 25
+  },
+  {
+   "weaponId": 11,
+   "skinId": 5,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 11,
+   "skinId": 6,
+   "name": "Tombvers",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 1,
+   "name": "Cherry",
+   "quality": 2,
+   "price": 75
+  },
+  {
+   "weaponId": 12,
+   "skinId": 2,
+   "name": "Dogface",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 3,
+   "name": "Gradient",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 4,
+   "name": "Vomissa",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 12,
+   "skinId": 5,
+   "name": "Worker",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 6,
+   "name": "Bio",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 7,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 12,
+   "skinId": 8,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 12,
+   "skinId": 9,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 10,
+   "name": "Defeated",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 11,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 12,
+   "name": "Turismo Skull",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 12,
+   "skinId": 13,
+   "name": "Acid",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 1,
+   "name": "Acarus",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 2,
+   "name": "Ampoule",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 13,
+   "skinId": 3,
+   "name": "Green Dawn",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 4,
+   "name": "Imperator",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 13,
+   "skinId": 5,
+   "name": "Japan Edge",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 6,
+   "name": "S645",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 7,
+   "name": "Tangle",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 8,
+   "name": "Vortex",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 9,
+   "name": "Silver",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 10,
+   "name": "Vertex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 11,
+   "name": "Indirect",
+   "quality": 3,
+   "price": 75
+  },
+  {
+   "weaponId": 13,
+   "skinId": 12,
+   "name": "Flare",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 13,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 13,
+   "skinId": 14,
+   "name": "Skylake",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 15,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 16,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 13,
+   "skinId": 17,
+   "name": "Patient",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 1,
+   "name": "Gradline",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 2,
+   "name": "Silver",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 3,
+   "name": "Umissa",
+   "quality": 3,
+   "price": 75
+  },
+  {
+   "weaponId": 14,
+   "skinId": 4,
+   "name": "Future",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 5,
+   "name": "Knight",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 6,
+   "name": "Lake",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 7,
+   "name": "SkyLine",
+   "quality": 3,
+   "price": 25
+  },
+  {
+   "weaponId": 14,
+   "skinId": 8,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 14,
+   "skinId": 9,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 14,
+   "skinId": 10,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 14,
+   "skinId": 11,
+   "name": "Bloody Pink",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 1,
+   "name": "Blur",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 2,
+   "name": "Hyper Least",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 15,
+   "skinId": 3,
+   "name": "Orange",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 4,
+   "name": "Silver",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 5,
+   "name": "Supernova",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 6,
+   "name": "Yellow Side",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 15,
+   "skinId": 7,
+   "name": "Blue Neon",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 8,
+   "name": "Marshmall",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 9,
+   "name": "Defense",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 10,
+   "name": "Diablo",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 15,
+   "skinId": 11,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 15,
+   "skinId": 12,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 15,
+   "skinId": 13,
+   "name": "Gold Sky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 14,
+   "name": "Charms",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 15,
+   "name": "Injection",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 16,
+   "name": "First Blood",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 15,
+   "skinId": 17,
+   "name": "Elza",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 1,
+   "name": "Blue Team",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 2,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 3,
+   "name": "Candy",
+   "quality": 2,
+   "price": 75
+  },
+  {
+   "weaponId": 16,
+   "skinId": 4,
+   "name": "Five Lines",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 16,
+   "skinId": 5,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 6,
+   "name": "Overtech",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 7,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 16,
+   "skinId": 8,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 1,
+   "name": "Marshmall",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 18,
+   "skinId": 2,
+   "name": "Radioactive",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 3,
+   "name": "Arms",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 4,
+   "name": "Whitest",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 5,
+   "name": "Hyper Least",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 18,
+   "skinId": 6,
+   "name": "Turbine",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 7,
+   "name": "Booster",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 8,
+   "name": "White Tiger",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 18,
+   "skinId": 9,
+   "name": "High Tech",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 10,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 18,
+   "skinId": 11,
+   "name": "Penguin",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 12,
+   "name": "Three Colour",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 13,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 14,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 18,
+   "skinId": 15,
+   "name": "Antiques",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 16,
+   "name": "Razor",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 17,
+   "name": "Genius",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 18,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 19,
+   "name": "Uncertainty",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 20,
+   "name": "Neoz",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 18,
+   "skinId": 21,
+   "name": "Underwater",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 1,
+   "name": "Marshmall",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 2,
+   "name": "Red Power",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 3,
+   "name": "Roper Death",
+   "quality": 3,
+   "price": 150
+  },
+  {
+   "weaponId": 19,
+   "skinId": 4,
+   "name": "Captain",
+   "quality": 2,
+   "price": 25
+  },
+  {
+   "weaponId": 19,
+   "skinId": 5,
+   "name": "SkyLine",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 6,
+   "name": "Evo",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 19,
+   "skinId": 7,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 19,
+   "skinId": 8,
+   "name": "Trooper",
+   "quality": 4,
+   "price": 200
+  },
+  {
+   "weaponId": 19,
+   "skinId": 9,
+   "name": "Impuls",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 10,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 11,
+   "name": "Cybernetic",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 19,
+   "skinId": 12,
+   "name": "First Blood",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 20,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 1,
+   "name": "Fioletta",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 21,
+   "skinId": 2,
+   "name": "Radioactive",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 3,
+   "name": "Rare Water",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 4,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 21,
+   "skinId": 5,
+   "name": "Filled",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 6,
+   "name": "Shell",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 21,
+   "skinId": 7,
+   "name": "Sirs",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 8,
+   "name": "Sundown",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 9,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 21,
+   "skinId": 10,
+   "name": "Sunset",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 11,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 12,
+   "name": "Slider",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 13,
+   "name": "Mansky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 14,
+   "name": "Rose",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 15,
+   "name": "Piranha",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 21,
+   "skinId": 16,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 1,
+   "name": "Echotek",
+   "quality": 3,
+   "price": 125
+  },
+  {
+   "weaponId": 22,
+   "skinId": 2,
+   "name": "Booster",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 3,
+   "name": "Hot Steel",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 4,
+   "name": "Emerald",
+   "quality": 2,
+   "price": 75
+  },
+  {
+   "weaponId": 22,
+   "skinId": 5,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 22,
+   "skinId": 6,
+   "name": "Magma",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 7,
+   "name": "Dark Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 8,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 22,
+   "skinId": 9,
+   "name": "Orion Path",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 10,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 22,
+   "skinId": 11,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 23,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 23,
+   "skinId": 1,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 23,
+   "skinId": 2,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 23,
+   "skinId": 3,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 23,
+   "skinId": 4,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 23,
+   "skinId": 5,
+   "name": "First Blood",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 1,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 24,
+   "skinId": 2,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 24,
+   "skinId": 3,
+   "name": "Host",
+   "quality": 4,
+   "price": 125
+  },
+  {
+   "weaponId": 24,
+   "skinId": 4,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 24,
+   "skinId": 5,
+   "name": "Modern",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 6,
+   "name": "Baron of Hell",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 7,
+   "name": "Elemental",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 8,
+   "name": "Nemesis",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 9,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 10,
+   "name": "Genius",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 11,
+   "name": "Dagar",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 12,
+   "name": "Apashe",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 13,
+   "name": "Annihilator",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 24,
+   "skinId": 14,
+   "name": "Subwer",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 1,
+   "name": "Lime",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 2,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 25,
+   "skinId": 3,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 25,
+   "skinId": 4,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 5,
+   "name": "Outnex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 6,
+   "name": "FoS",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 7,
+   "name": "Ultra",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 8,
+   "name": "Auto",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 9,
+   "name": "Classic",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 25,
+   "skinId": 10,
+   "name": "Experiensed",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 1,
+   "name": "Ice Titan",
+   "quality": 2,
+   "price": 100
+  },
+  {
+   "weaponId": 26,
+   "skinId": 2,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 26,
+   "skinId": 3,
+   "name": "Impuls",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 4,
+   "name": "Lime",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 5,
+   "name": "Gold Sky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 6,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 26,
+   "skinId": 7,
+   "name": "Outnex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 8,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 9,
+   "name": "RIOT",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 10,
+   "name": "Genius",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 11,
+   "name": "Raft",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 12,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 13,
+   "name": "Suppression",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 14,
+   "name": "BlueZero",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 15,
+   "name": "Fighter",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 26,
+   "skinId": 16,
+   "name": "Sunrise",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 1,
+   "name": "Tactic",
+   "quality": 1,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 2,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 27,
+   "skinId": 3,
+   "name": "Day",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 4,
+   "name": "Shark",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 5,
+   "name": "Accurated Blu",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 6,
+   "name": "Bright Flame",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 7,
+   "name": "Carribes",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 8,
+   "name": "Cold Breath",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 9,
+   "name": "Xposted",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 10,
+   "name": "NEO",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 27,
+   "skinId": 11,
+   "name": "Phoenix",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 1,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 2,
+   "name": "Battle Heart",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 3,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 28,
+   "skinId": 4,
+   "name": "Impuls",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 5,
+   "name": "Frozen",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 6,
+   "name": "Nature",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 7,
+   "name": "Head Hunter",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 8,
+   "name": "Jlister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 9,
+   "name": "FoS",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 10,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 28,
+   "skinId": 11,
+   "name": "Plasma",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 1,
+   "name": "Frozen",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 2,
+   "name": "Impuls",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 3,
+   "name": "Mandarine",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 4,
+   "name": "Outnex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 5,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 6,
+   "name": "Jlister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 29,
+   "skinId": 7,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 1,
+   "name": "RIM",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 2,
+   "name": "Water Flame",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 3,
+   "name": "Bloody Pink",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 4,
+   "name": "Camouflage",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 5,
+   "name": "Vinci",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 6,
+   "name": "Injection",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 7,
+   "name": "Elemental",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 8,
+   "name": "Twister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 9,
+   "name": "Dragonize",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 10,
+   "name": "Blosum",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 11,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 12,
+   "name": "Retrowave",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 30,
+   "skinId": 13,
+   "name": "Spring Blade",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 1,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 2,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 3,
+   "name": "Dora",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 4,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 5,
+   "name": "Laminate",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 6,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 7,
+   "name": "Overflow",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 8,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 9,
+   "name": "Toucan",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 10,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 31,
+   "skinId": 11,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 1,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 2,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 3,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 4,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 5,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 6,
+   "name": "Safari",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 7,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 32,
+   "skinId": 8,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 1,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 2,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 3,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 4,
+   "name": "Dora",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 5,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 6,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 7,
+   "name": "Safari",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 8,
+   "name": "Thrash",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 9,
+   "name": "Fridet",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 10,
+   "name": "Nightmare",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 33,
+   "skinId": 11,
+   "name": "Wasteland",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 1,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 2,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 3,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 4,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 5,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 6,
+   "name": "Safari",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 7,
+   "name": "Neon Beam",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 8,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 34,
+   "skinId": 9,
+   "name": "Gazelle",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 1,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 2,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 3,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 4,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 5,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 6,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 35,
+   "skinId": 7,
+   "name": "Yanga",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 1,
+   "name": "Makarov",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 2,
+   "name": "Skylake",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 3,
+   "name": "1337",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 4,
+   "name": "Redmag",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 5,
+   "name": "Mansky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 6,
+   "name": "Synthoid",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 7,
+   "name": "Imperial Dragon",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 8,
+   "name": "Droffer",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 36,
+   "skinId": 9,
+   "name": "Evolution",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 1,
+   "name": "Lethal",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 2,
+   "name": "Diamond",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 3,
+   "name": "Outnex",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 4,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 5,
+   "name": "Marshmall",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 6,
+   "name": "Mansky",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 7,
+   "name": "XTREME",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 8,
+   "name": "MATRIX 1",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 9,
+   "name": "Volter",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 10,
+   "name": "RealyX",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 11,
+   "name": "Macro",
+   "quality": 3,
+   "price": 100
+  },
+  {
+   "weaponId": 37,
+   "skinId": 12,
+   "name": "Overload",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 37,
+   "skinId": 13,
+   "name": "Twister",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 1,
+   "name": "Volter",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 2,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 3,
+   "name": "First Blood",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 4,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 38,
+   "skinId": 5,
+   "name": "Skilfull",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 38,
+   "skinId": 6,
+   "name": "Skypka",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 39,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 39,
+   "skinId": 1,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 39,
+   "skinId": 2,
+   "name": "Nano",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 39,
+   "skinId": 3,
+   "name": "Sands Of Time",
+   "quality": 4,
+   "price": 150
+  },
+  {
+   "weaponId": 39,
+   "skinId": 4,
+   "name": "Filter",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 39,
+   "skinId": 5,
+   "name": "Croze",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 1,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 2,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 3,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 4,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 5,
+   "name": "Dora",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 6,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 40,
+   "skinId": 7,
+   "name": "Barracuda",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 41,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 41,
+   "skinId": 1,
+   "name": "Scorpion",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 41,
+   "skinId": 2,
+   "name": "Celestial guard",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 41,
+   "skinId": 3,
+   "name": "Evening Lord",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 41,
+   "skinId": 4,
+   "name": "Derait",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 42,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 42,
+   "skinId": 1,
+   "name": "Evolution",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 42,
+   "skinId": 2,
+   "name": "Bonecrusher",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 42,
+   "skinId": 3,
+   "name": "Hermit",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 42,
+   "skinId": 4,
+   "name": "Radcool",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 1,
+   "name": "Fire",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 2,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 3,
+   "name": "Bonecrusher",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 4,
+   "name": "Color King",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 43,
+   "skinId": 5,
+   "name": "Elite Coloring",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 1,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 2,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 3,
+   "name": "Dora",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 4,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 5,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 6,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 7,
+   "name": "Revenge",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 44,
+   "skinId": 8,
+   "name": "Barracuda",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 0,
+   "name": "Standard",
+   "quality": 0,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 1,
+   "name": "Galactic",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 2,
+   "name": "Fade",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 3,
+   "name": "Dora",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 4,
+   "name": "Ultraviolet",
+   "quality": 2,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 5,
+   "name": "Night",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 6,
+   "name": "Daddy",
+   "quality": 3,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 7,
+   "name": "Barracuda",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 8,
+   "name": "Filita",
+   "quality": 4,
+   "price": 0
+  },
+  {
+   "weaponId": 45,
+   "skinId": 9,
+   "name": "Phoenix",
+   "quality": 4,
+   "price": 0
+  }
+ ],
+ "playerSkins": {
+  "head": [
+   {
+    "id": 0,
+    "price": 0,
+    "currency": "Money"
+   },
+   {
+    "id": 1,
+    "price": 65,
+    "currency": "Gold"
+   },
+   {
+    "id": 2,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 3,
+    "price": 65,
+    "currency": "Gold"
+   },
+   {
+    "id": 4,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 5,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 6,
+    "price": 65,
+    "currency": "Gold"
+   },
+   {
+    "id": 7,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 8,
+    "price": 70,
+    "currency": "Gold"
+   }
+  ],
+  "body": [
+   {
+    "id": 0,
+    "price": 0,
+    "currency": "Money"
+   },
+   {
+    "id": 1,
+    "price": 50,
+    "currency": "Gold"
+   },
+   {
+    "id": 2,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 3,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 4,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 5,
+    "price": 80,
+    "currency": "Gold"
+   },
+   {
+    "id": 6,
+    "price": 80,
+    "currency": "Gold"
+   },
+   {
+    "id": 7,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 8,
+    "price": 50,
+    "currency": "Gold"
+   }
+  ],
+  "legs": [
+   {
+    "id": 0,
+    "price": 0,
+    "currency": "Money"
+   },
+   {
+    "id": 1,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 2,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 3,
+    "price": 60,
+    "currency": "Gold"
+   },
+   {
+    "id": 4,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 5,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 6,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 7,
+    "price": 70,
+    "currency": "Gold"
+   },
+   {
+    "id": 8,
+    "price": 60,
+    "currency": "Gold"
+   }
+  ],
+  "zombieId": 99
+ },
+ "stickers": [
+  {
+   "id": 0,
+   "name": "Flask",
+   "quality": 0
+  },
+  {
+   "id": 1,
+   "name": "Cherry",
+   "quality": 0
+  },
+  {
+   "id": 2,
+   "name": "Sandwich",
+   "quality": 0
+  },
+  {
+   "id": 3,
+   "name": "Flask 2",
+   "quality": 0
+  },
+  {
+   "id": 4,
+   "name": "Fox",
+   "quality": 0
+  },
+  {
+   "id": 5,
+   "name": "Fox 2",
+   "quality": 1
+  },
+  {
+   "id": 6,
+   "name": "Lunar Wolf",
+   "quality": 1
+  },
+  {
+   "id": 7,
+   "name": "Conciliator",
+   "quality": 1
+  },
+  {
+   "id": 8,
+   "name": "Zombie",
+   "quality": 1
+  },
+  {
+   "id": 9,
+   "name": "I See You",
+   "quality": 2
+  },
+  {
+   "id": 10,
+   "name": "Pepe Frog",
+   "quality": 2
+  },
+  {
+   "id": 11,
+   "name": "Pixel Glasses",
+   "quality": 0
+  },
+  {
+   "id": 12,
+   "name": "Mystic Cat",
+   "quality": 1
+  },
+  {
+   "id": 13,
+   "name": "LOL",
+   "quality": 0
+  },
+  {
+   "id": 14,
+   "name": "Flavor",
+   "quality": 0
+  },
+  {
+   "id": 15,
+   "name": "Berserk",
+   "quality": 2
+  },
+  {
+   "id": 16,
+   "name": "SAN1C",
+   "quality": 2
+  },
+  {
+   "id": 17,
+   "name": "Demon Knight",
+   "quality": 1
+  },
+  {
+   "id": 18,
+   "name": "Escimo",
+   "quality": 2
+  },
+  {
+   "id": 19,
+   "name": "Turbo Killer",
+   "quality": 2
+  },
+  {
+   "id": 20,
+   "name": "UZI",
+   "quality": 1
+  },
+  {
+   "id": 21,
+   "name": "Skull",
+   "quality": 2
+  },
+  {
+   "id": 22,
+   "name": "1337",
+   "quality": 2
+  },
+  {
+   "id": 23,
+   "name": "Eye",
+   "quality": 2
+  },
+  {
+   "id": 24,
+   "name": "Jester",
+   "quality": 1
+  },
+  {
+   "id": 25,
+   "name": "Killer",
+   "quality": 2
+  },
+  {
+   "id": 26,
+   "name": "Rexenator",
+   "quality": 2
+  },
+  {
+   "id": 27,
+   "name": "Your Death",
+   "quality": 1
+  },
+  {
+   "id": 28,
+   "name": "Chucky",
+   "quality": 2
+  },
+  {
+   "id": 29,
+   "name": "Earth",
+   "quality": 1
+  },
+  {
+   "id": 30,
+   "name": "Whiskers",
+   "quality": 0
+  },
+  {
+   "id": 31,
+   "name": "YO",
+   "quality": 0
+  },
+  {
+   "id": 32,
+   "name": "Spicy",
+   "quality": 1
+  },
+  {
+   "id": 33,
+   "name": "Treant",
+   "quality": 1
+  },
+  {
+   "id": 34,
+   "name": "Insignia",
+   "quality": 1
+  },
+  {
+   "id": 35,
+   "name": "Retrowave",
+   "quality": 2
+  },
+  {
+   "id": 36,
+   "name": "DIE",
+   "quality": 2
+  },
+  {
+   "id": 37,
+   "name": "Dude",
+   "quality": 2
+  },
+  {
+   "id": 38,
+   "name": "Sinister",
+   "quality": 2
+  },
+  {
+   "id": 39,
+   "name": "Question Yellow",
+   "quality": 2
+  },
+  {
+   "id": 40,
+   "name": "Question Green",
+   "quality": 2
+  },
+  {
+   "id": 41,
+   "name": "Question Blue",
+   "quality": 2
+  },
+  {
+   "id": 42,
+   "name": "Teddy",
+   "quality": 2
+  },
+  {
+   "id": 43,
+   "name": "Blue Knuckles",
+   "quality": 2
+  },
+  {
+   "id": 44,
+   "name": "Red Knuckles",
+   "quality": 2
+  }
+ ],
+ "cases": [
+  {
+   "index": 1,
+   "kind": "Skin",
+   "name": "Free",
+   "price": 0,
+   "canGiveMoney": true,
+   "chances": {
+    "normal": 30,
+    "basic": 15,
+    "professional": 5,
+    "legendary": 0,
+    "fireStat": 0,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 2,
+   "kind": "Skin",
+   "name": "Base",
+   "price": 10,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 25,
+    "basic": 60,
+    "professional": 10,
+    "legendary": 5,
+    "fireStat": 0,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 3,
+   "kind": "Skin",
+   "name": "Professional",
+   "price": 25,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 5,
+    "basic": 15,
+    "professional": 60,
+    "legendary": 20,
+    "fireStat": 5,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 4,
+   "kind": "Skin",
+   "name": "Legendary",
+   "price": 75,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 2,
+    "basic": 13,
+    "professional": 25,
+    "legendary": 60,
+    "fireStat": 10,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 5,
+   "kind": "Skin",
+   "name": "Secret",
+   "price": 100,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 0,
+    "basic": 8,
+    "professional": 15,
+    "legendary": 75,
+    "fireStat": 20,
+    "secretWeapon": 2
+   }
+  },
+  {
+   "index": 6,
+   "kind": "Sticker",
+   "name": "Base",
+   "price": 10,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 0,
+    "basic": 70,
+    "professional": 20,
+    "legendary": 10,
+    "fireStat": 0,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 7,
+   "kind": "Sticker",
+   "name": "Professional",
+   "price": 20,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 0,
+    "basic": 30,
+    "professional": 50,
+    "legendary": 20,
+    "fireStat": 0,
+    "secretWeapon": 0
+   }
+  },
+  {
+   "index": 8,
+   "kind": "Sticker",
+   "name": "Legendary",
+   "price": 30,
+   "canGiveMoney": false,
+   "chances": {
+    "normal": 0,
+    "basic": 10,
+    "professional": 30,
+    "legendary": 60,
+    "fireStat": 0,
+    "secretWeapon": 0
+   }
+  }
+ ],
+ "modes": [
+  {
+   "id": 0,
+   "name": "TeamDeathmatch",
+   "family": "Team",
+   "scoreLimit": 100,
+   "killXp": 5,
+   "killMoney": 3,
+   "headshotXp": 10,
+   "headshotMoney": 7,
+   "note": "team score +1 per kill, first team to MaxScore",
+   "source": "TDMMode.cs:6,96-103",
+   "scoreSource": "TDMMode.cs:6 (MaxScore 100)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Rast",
+    "Nauts",
+    "Tecaza",
+    "Dust 2x2",
+    "Pool",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Compact",
+    "Upload",
+    "Dust 2",
+    "Apache",
+    "Harage",
+    "Storage",
+    "Casta",
+    "Lenstown",
+    "District",
+    "Range",
+    "Gravity",
+    "Sector"
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Classic",
+   "family": "Team",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "team deathmatch with the 5.0.5 round timer",
+   "source": "ClassicMode.cs:24,164-173",
+   "scoreSource": "ClassicMode.cs:24 (UI limit 20)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Rast",
+    "Nauts",
+    "Tecaza",
+    "Dust 2x2",
+    "Pool",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Compact",
+    "Upload",
+    "Dust 2",
+    "Apache",
+    "Harage",
+    "Storage",
+    "Casta",
+    "District",
+    "Sector"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "KnifeMode",
+   "family": "FreeForAll",
+   "scoreLimit": 80,
+   "killXp": 3,
+   "killMoney": 3,
+   "headshotXp": 6,
+   "headshotMoney": 6,
+   "note": "only knives, first to MaxScore",
+   "source": "KnifeMode.cs:31,97-106",
+   "scoreSource": "KnifeMode.cs:31 (nValue.int80)",
+   "maps": [
+    "3000",
+    "Snow",
+    "Rast",
+    "100HP",
+    "India",
+    "Apache",
+    "Storage",
+    "Casta",
+    "Range",
+    "Carnage"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "AWPMode",
+   "family": "FreeForAll",
+   "scoreLimit": 80,
+   "killXp": 5,
+   "killMoney": 3,
+   "headshotXp": 10,
+   "headshotMoney": 9,
+   "note": "only the AWP, first to MaxScore",
+   "source": "AWPMode.cs:31,100-107",
+   "scoreSource": "AWPMode.cs:31 (nValue.int80)",
+   "maps": [
+    "Aim",
+    "Snow",
+    "Rast",
+    "100HP",
+    "Villa",
+    "Compact",
+    "Upload",
+    "India",
+    "Apache",
+    "Storage",
+    "Casta",
+    "Range",
+    "Gravity",
+    "Sector",
+    "Carnage"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "GunGame",
+   "family": "FreeForAll",
+   "scoreLimit": 100,
+   "killXp": 5,
+   "killMoney": 3,
+   "headshotXp": 10,
+   "headshotMoney": 6,
+   "note": "every kill upgrades the weapon, first to MaxScore",
+   "source": "GunGame.cs:6,181-188",
+   "scoreSource": "GunGame.cs:6 (MaxScore 100)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Rast",
+    "Nauts",
+    "Tecaza",
+    "Dust 2x2",
+    "Pool",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Compact",
+    "Upload",
+    "Dust 2",
+    "Apache",
+    "Harage",
+    "Storage",
+    "Casta",
+    "Lenstown",
+    "District",
+    "Range",
+    "Gravity",
+    "Sector"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "DeathRun",
+   "family": "MiniGame",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "runners reach the end, hunters kill them",
+   "source": "DeathRun.cs:29,220-229",
+   "scoreSource": "DeathRun.cs:29 (nValue.int20)",
+   "maps": [
+    "Firati",
+    "Jacuda",
+    "Grade",
+    "Ciald",
+    "Long",
+    "Stander",
+    "Fractal",
+    "Journey",
+    "Simple"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Hunter",
+   "family": "Team",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "one hunter against the survivors",
+   "source": "HunterMode.cs:29,235-242",
+   "scoreSource": "HunterMode.cs:29 (nValue.int20)",
+   "maps": [
+    "Military Range",
+    "Hill",
+    "Rise"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "ZombieSurvival",
+   "family": "Team",
+   "scoreLimit": 20,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "team dependent: Red (zombies) 5/4 per kill and 10/5 per headshot, the other team 5/8 and 15/10",
+   "source": "ZombieMode.cs:41,328-346",
+   "scoreSource": "ZombieMode.cs:41 (nValue.int20)",
+   "maps": [
+    "Battleforce",
+    "Playground",
+    "Dust",
+    "Office",
+    "Nauts",
+    "Turbine",
+    "Upland",
+    "Escape",
+    "Sector"
+   ]
+  },
+  {
+   "id": 8,
+   "name": "RandomMode",
+   "family": "FreeForAll",
+   "scoreLimit": 100,
+   "killXp": 5,
+   "killMoney": 3,
+   "headshotXp": 10,
+   "headshotMoney": 7,
+   "note": "the master client picks one of the other modes",
+   "source": "RandomMode.cs:6,125-132",
+   "scoreSource": "RandomMode.cs:6 (MaxScore 100)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Rast",
+    "Nauts",
+    "Tecaza",
+    "Dust 2x2",
+    "Pool",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Compact",
+    "Upload",
+    "Dust 2",
+    "Apache",
+    "Harage",
+    "Storage",
+    "Casta",
+    "Lenstown",
+    "District",
+    "Range",
+    "Gravity",
+    "Sector"
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Deathmatch",
+   "family": "FreeForAll",
+   "scoreLimit": 50,
+   "killXp": 5,
+   "killMoney": 3,
+   "headshotXp": 10,
+   "headshotMoney": 6,
+   "note": "free for all, first to MaxScore",
+   "source": "Deathmatch.cs:6,89-96",
+   "scoreSource": "Deathmatch.cs:6 (MaxScore 50)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Nauts",
+    "Tecaza",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Harage",
+    "Sector"
+   ]
+  },
+  {
+   "id": 10,
+   "name": "BunnyHop",
+   "family": "MiniGame",
+   "scoreLimit": 0,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "no kills; finishing a map gives xp and +1 to the score",
+   "source": "BunnyHop.cs:28,127",
+   "scoreSource": "BunnyHop.cs:28 (score display 0, FinishMap adds +1)",
+   "maps": [
+    "Trainer",
+    "Speed",
+    "Fall",
+    "Eazy",
+    "Jumpout",
+    "Harder",
+    "Better",
+    "Stronger",
+    "Various"
+   ]
+  },
+  {
+   "id": 11,
+   "name": "HungerGames",
+   "family": "FreeForAll",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "last player standing",
+   "source": "HungerGames.cs:30,176-183",
+   "scoreSource": "HungerGames.cs:30 (nValue.int20)",
+   "maps": [
+    "Pyramids",
+    "Coliseum",
+    "Labyrinth"
+   ]
+  },
+  {
+   "id": 12,
+   "name": "Only",
+   "family": "FreeForAll",
+   "scoreLimit": 100,
+   "killXp": 3,
+   "killMoney": 3,
+   "headshotXp": 6,
+   "headshotMoney": 6,
+   "note": "one weapon for the whole room (room property o = weapon id)",
+   "source": "OnlyMode.cs:28,42,109-116",
+   "scoreSource": "OnlyMode.cs:28,42 (nValue.int100)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Rast",
+    "Nauts",
+    "Tecaza",
+    "Turbine",
+    "Compact",
+    "Apache",
+    "Dust 2x2",
+    "Pool",
+    "Harage",
+    "Dust 2",
+    "Storage",
+    "Casta",
+    "Range",
+    "Gravity",
+    "Sector"
+   ]
+  },
+  {
+   "id": 14,
+   "name": "Juggernaut",
+   "family": "Team",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "one juggernaut against everybody",
+   "source": "JuggernautMode.cs:29,248-255",
+   "scoreSource": "JuggernautMode.cs:29 (nValue.int20)",
+   "maps": [
+    "Dust",
+    "Office",
+    "Nauts",
+    "Tecaza",
+    "Dust 2x2",
+    "Villa",
+    "Skyline",
+    "Turbine",
+    "Harage",
+    "District"
+   ]
+  },
+  {
+   "id": 15,
+   "name": "Surf",
+   "family": "MiniGame",
+   "scoreLimit": 0,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "no kills; finishing a surf map gives xp and +1 to the score",
+   "source": "SurfMode.cs:136",
+   "scoreSource": "SurfMode.cs:32 (score display 0, FinishMap adds +1)",
+   "maps": [
+    "Jet",
+    "Deep"
+   ]
+  },
+  {
+   "id": 16,
+   "name": "Bomb",
+   "family": "Objective",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "plant/defuse, round ends when BlueScore + RedScore = MaxScore / 2",
+   "source": "BombMode.cs:26,231-238,248",
+   "scoreSource": "BombMode.cs:26 (UI limit 20, round ends at MaxScore/2)",
+   "maps": [
+    "Dust",
+    "Dust 2",
+    "District",
+    "Harage",
+    "Nauts",
+    "Office",
+    "Skyline",
+    "Tecaza"
+   ]
+  },
+  {
+   "id": 17,
+   "name": "BuildBattle",
+   "family": "Sandbox",
+   "scoreLimit": 20,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "building round, the client has no kill rewards",
+   "source": "BuildBattleMode.cs:29",
+   "scoreSource": "BuildBattleMode.cs:29 (MaxScore 20)",
+   "maps": [
+    "Build Battle"
+   ]
+  },
+  {
+   "id": 18,
+   "name": "MiniGames",
+   "family": "MiniGame",
+   "scoreLimit": 0,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "50Traps/Spleef/Push/Football/BlockParty/Hot Knife: xp = 10 + 2 * players, money = 4 + players - 1 (Hot Knife: xp = players)",
+   "source": "PushMode.cs:176-177, FootballMode.cs:190-191, SpleefMode.cs:157-158, BlockPartyMode.cs:173-174, HotKnifeMode.cs:235",
+   "scoreSource": "MiniGames sub-modes: PushMode.cs:28, FootballMode.cs:14, SpleefMode.cs:23",
+   "maps": [
+    "50Traps",
+    "Spleef",
+    "Push",
+    "Football",
+    "BlockParty",
+    "Hot Knife"
+   ]
+  },
+  {
+   "id": 19,
+   "name": "Bomb2",
+   "family": "Objective",
+   "scoreLimit": 20,
+   "killXp": 6,
+   "killMoney": 5,
+   "headshotXp": 12,
+   "headshotMoney": 10,
+   "note": "bomb with the second ruleset, same score rule as Bomb",
+   "source": "BombMode2.cs:26,265-272,290",
+   "scoreSource": "BombMode2.cs:26 (UI limit 20, round ends at MaxScore/2)",
+   "maps": [
+    "Dust",
+    "Dust 2",
+    "District",
+    "Harage",
+    "Nauts",
+    "Office",
+    "Skyline",
+    "Tecaza"
+   ]
+  },
+  {
+   "id": 20,
+   "name": "Meeting",
+   "family": "Social",
+   "scoreLimit": 0,
+   "killXp": 0,
+   "killMoney": 0,
+   "headshotXp": 0,
+   "headshotMoney": 0,
+   "note": "social map, no score and no kill rewards",
+   "source": "MeetingMode.cs:21,48",
+   "scoreSource": "MeetingMode.cs:21 (score hidden)",
+   "maps": [
+    "Meeting"
+   ]
+  }
+ ],
+ "maps": [
+  "100HP",
+  "3000",
+  "50Traps",
+  "Aim",
+  "Apache",
+  "Battleforce",
+  "Better",
+  "BlockParty",
+  "Build Battle",
+  "Carnage",
+  "Casta",
+  "Ciald",
+  "Coliseum",
+  "Compact",
+  "Deep",
+  "District",
+  "Dust",
+  "Dust 2",
+  "Dust 2x2",
+  "Eazy",
+  "Escape",
+  "Fall",
+  "Firati",
+  "Football",
+  "Fractal",
+  "Grade",
+  "Gravity",
+  "Harage",
+  "Harder",
+  "Hill",
+  "Hot Knife",
+  "India",
+  "Jacuda",
+  "Jet",
+  "Journey",
+  "Jumpout",
+  "Labyrinth",
+  "Lenstown",
+  "Long",
+  "Meeting",
+  "Military Range",
+  "Nauts",
+  "Office",
+  "Playground",
+  "Pool",
+  "Push",
+  "Pyramids",
+  "Range",
+  "Rast",
+  "Rise",
+  "Sector",
+  "Simple",
+  "Skyline",
+  "Snow",
+  "Speed",
+  "Spleef",
+  "Stander",
+  "Storage",
+  "Stronger",
+  "Tecaza",
+  "Trainer",
+  "Turbine",
+  "Upland",
+  "Upload",
+  "Various",
+  "Villa"
+ ]
+}

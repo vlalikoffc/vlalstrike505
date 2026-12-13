@@ -54,7 +54,7 @@ internal static class LagCompTests
     /// </summary>
     private static int FireAtSeenBody(float rewind)
     {
-        using Arena a = new(GameMode.Tdm, MovementTests.Builder.Flat());
+        using Arena a = new(GameMode.TeamDeathmatch, MovementTests.Builder.Flat());
         Player shooter = a.P;
         Player target = a.AddDummy(2);
         Check.True(shooter.Team != target.Team, "the target is an enemy");
@@ -133,7 +133,7 @@ internal static class LagCompTests
 
     private static void RewindWindow()
     {
-        using Arena a = new(GameMode.Tdm, MovementTests.Builder.Flat());
+        using Arena a = new(GameMode.TeamDeathmatch, MovementTests.Builder.Flat());
         Player p = a.P;
 
         // No measurement yet (ping 0): the client's render delay is the floor.
