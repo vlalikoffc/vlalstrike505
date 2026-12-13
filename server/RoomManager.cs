@@ -2,7 +2,7 @@ using System.Text;
 
 namespace VlalStrike.Server;
 
-public readonly record struct RoomInfo(int Id, string Name, GameMode Mode, string Map, int Players, int Max, bool HasPassword, RoundState State);
+public readonly record struct RoomInfo(int Id, string Name, GameMode Mode, string Map, int Players, int Max, bool HasPassword, RoundState State, int OnlyWeaponId);
 
 public sealed class RoomManager
 {
@@ -41,7 +41,8 @@ public sealed class RoomManager
         foreach (Room room in _rooms.Values)
         {
             list.Add(new RoomInfo(room.Id, room.Name, room.Mode, room.Map.Name,
-                room.Players.Count, room.MaxPlayers, !string.IsNullOrEmpty(room.Password), room.State));
+                room.Players.Count, room.MaxPlayers, !string.IsNullOrEmpty(room.Password), room.State,
+                room.OnlyWeaponId));
         }
         list.Sort((a, b) => a.Id.CompareTo(b.Id));
         return list;
@@ -68,7 +69,8 @@ public sealed class RoomManager
                 yield return room.Metrics(p);
     }
 
-    public Room? Create(string name, string password, GameMode mode, string mapKey, int maxPlayers, float now)
+    public Room? Create(string name, string password, GameMode mode, string mapKey, int maxPlayers, float now,
+        int onlyWeaponId = 0)
     {
         if (_rooms.Count >= _maxRooms) return null;
         MapData? map = FindMap(mapKey, mode);
@@ -85,7 +87,7 @@ public sealed class RoomManager
         name = name.Trim();
         if (name.Length > 32) name = name[..32];
 
-        Room room = new(id, name, password ?? "", mode, map, maxPlayers, now, _db, Rotation(mode));
+        Room room = new(id, name, password ?? "", mode, map, maxPlayers, now, _db, Rotation(mode), onlyWeaponId);
         _rooms[id] = room;
         Console.WriteLine($"room {id} created \"{name}\" mode={mode} map={map.Category}/{map.Name} max={room.MaxPlayers}");
         return room;

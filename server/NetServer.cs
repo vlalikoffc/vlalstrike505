@@ -16,6 +16,8 @@ public sealed class NetServer
         public int PlayerId;
         public string AccountId = "";
         public string Name = "";
+        /// <summary>Clan tag from the account, carried by SHello/SJoinOk/SProfile.</summary>
+        public string Clan = "";
         /// <summary>Bot account flag from accounts.is_bot (not the loopback
         /// transport flag, which stays in <see cref="IsBot"/>).</summary>
         public bool IsBotAccount;
@@ -25,7 +27,6 @@ public sealed class NetServer
         public Player? Player;
         public Room? Room;
         public PlayerInputQueue? Input;
-        public int LegacyPosCount;
         public int LegacyInputCount;
         public float LastInputDropLog;
         public float ConnectedAt;
@@ -47,9 +48,9 @@ public sealed class NetServer
     public float Now => (float)_clock.Elapsed.TotalSeconds;
     public RoomManager Rooms => _rooms;
 
-    // Diagnostics (single-threaded, so plain counters are enough).
+    // Diagnostics (single-threaded, so plain counters are enough). CPos was
+    // deleted in v8, so only the stale CInput body is still counted.
     public long LegacyInputDrops { get; private set; }
-    public long LegacyPosPackets { get; private set; }
 
     public NetServer(Config config, Dictionary<string, MapData> maps, Db db, MapRules rules)
     {
@@ -194,7 +195,7 @@ public sealed class NetServer
                     HandleHello(session, reader);
                     break;
                 case Protocol.CRoomList:
-                    SendRoomList(session);
+                    SendRoomList(session, reader.GetByte());
                     break;
                 case Protocol.CCreateRoom:
                     HandleCreateRoom(session, reader);
@@ -214,12 +215,23 @@ public sealed class NetServer
                         byte weaponSlot = reader.GetByte();
                         int weaponId = reader.GetUShort();
                         int weaponSkinId = reader.GetUShort();
-                        session.Room.SelectWeapon(session.Player, weaponSlot, weaponId, weaponSkinId, now);
+                        int stickerCount = reader.GetByte();
+                        // A truncated or oversized sticker list is refused
+                        // whole, so a modified client cannot smuggle four of
+                        // five pairs in and get a half-applied weapon.
+                        if (stickerCount > Protocol.MaxStickers ||
+                            reader.AvailableBytes < stickerCount * 2)
+                            break;
+                        byte[] stickers = new byte[stickerCount * 2];
+                        for (int i = 0; i < stickers.Length; i++) stickers[i] = reader.GetByte();
+                        session.Room.SelectWeapon(session.Player, weaponSlot, weaponId, weaponSkinId,
+                            stickerCount, stickers, now);
                     }
                     break;
                 case Protocol.CTeam:
                     if (session.Room != null && session.Player != null)
-                        session.Room.SetTeam(session.Player, reader.GetByte(), now);
+                        session.Room.SetTeam(session.Player, reader.GetByte(), reader.GetByte(),
+                            reader.GetByte(), reader.GetByte(), now);
                     break;
                 case Protocol.CChat:
                     if (session.Room != null && session.Player != null)
@@ -233,9 +245,6 @@ public sealed class NetServer
                     break;
                 case Protocol.CSetName:
                     HandleSetName(session, reader);
-                    break;
-                case Protocol.CPos:
-                    HandlePos(session);
                     break;
                 case Protocol.CWeaponQuery:
                     HandleWeaponQuery(session, now);
@@ -292,14 +301,18 @@ public sealed class NetServer
 
         if (version != Protocol.Version)
         {
-            Reject(session, $"Обнови клиент: сервер работает по протоколу v{Protocol.Version}, у клиента v{version}");
+            // v8: a version mismatch is a separate message with the server
+            // version on the wire, so a client (old or too new) can show what
+            // to update instead of parsing a generic join refusal as "room
+            // not found" or as a password error.
+            SendVersionMismatch(session, version);
             return;
         }
         if (session.Authed) return;
 
         if (!NameRules.IsToken(token))
         {
-            Reject(session, "Bad token");
+            Reject(session, Protocol.DenyOther, "Bad token");
             return;
         }
 
@@ -328,6 +341,7 @@ public sealed class NetServer
 
         session.AccountId = profile.AccountId;
         session.Name = profile.Name;
+        session.Clan = profile.Clan;
         session.Level = profile.Level;
         session.SkinId = Math.Clamp(profile.PlayerSkin, 0, Room.MaxPlayerSkin);
         session.IsBotAccount = profile.IsBot;
@@ -342,6 +356,7 @@ public sealed class NetServer
         w.Put(Now);
         w.Put(profile.AccountId);
         w.Put(profile.Name);
+        w.Put(profile.Clan);
         w.Put(profile.Currency);
         w.Put(profile.Xp);
         w.Put(profile.Level);
@@ -352,6 +367,10 @@ public sealed class NetServer
         w.Put((ushort)Math.Min(profile.Items.Count, 65535));
         foreach (string item in profile.Items) w.Put(item);
         Send(session, w, DeliveryMethod.ReliableOrdered);
+        // SServerInfo (109) has never been sent before; the "about server"
+        // screen in 5.0.5 needs a source, and the handshake is the one place
+        // every client passes through.
+        SendServerInfo(session);
 
         Log($"hello account={profile.AccountId} name=\"{profile.Name}\" new={profile.IsNew} ip={session.Peer.Address}");
     }
@@ -395,7 +414,7 @@ public sealed class NetServer
         if (!session.Authed) return;
         if (string.IsNullOrEmpty(session.Name))
         {
-            Reject(session, "Set name first");
+            Reject(session, Protocol.DenyNameRequired, "Set name first");
             return;
         }
 
@@ -404,18 +423,23 @@ public sealed class NetServer
         byte mode = reader.GetByte();
         string mapKey = reader.GetString();
         byte maxPlayers = reader.GetByte();
+        // v8: Only (12) rooms carry the one weapon the server hands out.
+        int onlyWeaponId = reader.GetUShort();
 
         if (mode != (byte)GameMode.TeamDeathmatch && mode != (byte)GameMode.ZombieSurvival)
         {
-            Reject(session, "Unknown mode");
+            Reject(session, Protocol.DenyOther, "Unknown mode");
             return;
         }
+        // Only the Only mode uses the field; every other mode ignores it, so
+        // a client cannot smuggle a per-room weapon into TDM.
+        if (mode != (byte)GameMode.Only || !Weapons.TryGet(onlyWeaponId, out _)) onlyWeaponId = 0;
         if (session.Room != null) LeaveRoom(session, false);
 
-        Room? room = _rooms.Create(name, password, (GameMode)mode, mapKey, maxPlayers, Now);
+        Room? room = _rooms.Create(name, password, (GameMode)mode, mapKey, maxPlayers, Now, onlyWeaponId);
         if (room == null)
         {
-            Reject(session, "Map not found or room limit reached");
+            Reject(session, Protocol.DenyOther, "Map not found or room limit reached");
             return;
         }
         JoinRoom(session, room);
@@ -426,7 +450,7 @@ public sealed class NetServer
         if (!session.Authed) return;
         if (string.IsNullOrEmpty(session.Name))
         {
-            Reject(session, "Set name first");
+            Reject(session, Protocol.DenyNameRequired, "Set name first");
             return;
         }
 
@@ -436,17 +460,17 @@ public sealed class NetServer
         Room? room = _rooms.Get(roomId);
         if (room == null)
         {
-            Reject(session, "Room not found");
+            Reject(session, Protocol.DenyOther, "Room not found");
             return;
         }
         if (!room.CheckPassword(password))
         {
-            Reject(session, "Wrong password");
+            Reject(session, Protocol.DenyPassword, "Wrong password");
             return;
         }
         if (room.Players.Count >= room.MaxPlayers)
         {
-            Reject(session, "Room is full");
+            Reject(session, Protocol.DenyRoomFull, "Room is full");
             return;
         }
         if (session.Room != null) LeaveRoom(session, false);
@@ -465,7 +489,11 @@ public sealed class NetServer
             IsBotAccount = session.IsBotAccount,
             Level = session.Level,
             AccountKey = BotBrain.AccountKey(session.AccountId),
-            SkinId = Math.Clamp(session.SkinId, 0, Room.MaxPlayerSkin)
+            SkinId = Math.Clamp(session.SkinId, 0, Room.MaxPlayerSkin),
+            Head = Math.Clamp(session.SkinId, 0, Room.MaxPlayerSkin),
+            Body = Math.Clamp(session.SkinId, 0, Room.MaxPlayerSkin),
+            Legs = Math.Clamp(session.SkinId, 0, Room.MaxPlayerSkin),
+            Clan = session.Clan
         };
 
         room.AddPlayer(player, Now);
@@ -495,6 +523,13 @@ public sealed class NetServer
         w.Put((ushort)room.ScoreBlue);
         w.Put((ushort)room.ScoreRed);
         w.Put(room.RoundTimer);
+        // v8 tail: the Only weapon (room card) and the joining player name body:
+        // three skin slots and the clan tag, so the first frame is already right.
+        w.Put((ushort)Math.Clamp(room.OnlyWeaponId, 0, 65535));
+        w.Put((byte)player.Head);
+        w.Put((byte)player.Body);
+        w.Put((byte)player.Legs);
+        w.Put(player.Clan ?? "");
         Send(session, w, DeliveryMethod.ReliableOrdered);
         room.SendPlayers();
 
@@ -515,7 +550,7 @@ public sealed class NetServer
             if (notify && session.Authed)
             {
                 SendProfile(session);
-                if (summary.HasValue) SendMatchResult(session, summary.Value);
+                if (summary.HasValue) SendMatchResult(session, summary.Value, (byte)room.Mode);
             }
         }
         session.Room = null;
@@ -612,22 +647,6 @@ public sealed class NetServer
         Console.WriteLine($"[diag] {session.AccountId} {text}{(metrics.Length > 0 ? " | " + metrics : "")}");
     }
 
-    /// <summary>
-    /// CPos is legacy since v7: the server owns the body and ignores client
-    /// positions. The first five packets per session are logged so a stale
-    /// client is visible in the console, everything else is only counted.
-    /// </summary>
-    private void HandlePos(Session session)
-    {
-        if (session.Room == null || session.Player == null) return;
-
-        LegacyPosPackets++;
-        session.LegacyPosCount++;
-        if (session.LegacyPosCount <= 5)
-            Log($"legacy CPos from {session.Player.Name}#{session.Player.Id} ignored " +
-                $"(server-authoritative since protocol {Protocol.Version})");
-    }
-
     private void HandlePing(Session session, NetPacketReader reader)
     {
         float clientTime = reader.GetFloat();
@@ -638,14 +657,25 @@ public sealed class NetServer
         Send(session, w, DeliveryMethod.Unreliable);
     }
 
-    private void SendRoomList(Session session)
+    /// <summary>
+    /// CRoomList v8 -> SRoomList. The request carries a mode filter (255 =
+    /// every mode), because the 5.0.5 server browser has a mode dropdown and
+    /// used to filter a full list on the client. The room card also carries
+    /// the Only weapon now.
+    /// </summary>
+    private void SendRoomList(Session session, byte modeFilter)
     {
         List<RoomInfo> list = _rooms.Snapshot();
+        int count = 0;
+        foreach (RoomInfo info in list)
+            if (modeFilter == Protocol.RoomListAllModes || (byte)info.Mode == modeFilter) count++;
+
         NetDataWriter w = new();
         w.Put(Protocol.SRoomList);
-        w.Put((ushort)Math.Min(list.Count, 65535));
+        w.Put((ushort)Math.Min(count, 65535));
         foreach (RoomInfo info in list)
         {
+            if (modeFilter != Protocol.RoomListAllModes && (byte)info.Mode != modeFilter) continue;
             w.Put(info.Id);
             w.Put(info.Name);
             w.Put((byte)info.Mode);
@@ -654,6 +684,7 @@ public sealed class NetServer
             w.Put((byte)Math.Min(info.Max, 255));
             w.Put(info.HasPassword);
             w.Put((byte)info.State);
+            w.Put((ushort)Math.Clamp(info.OnlyWeaponId, 0, 65535));
         }
         Send(session, w, DeliveryMethod.ReliableOrdered);
     }
@@ -666,6 +697,7 @@ public sealed class NetServer
         w.Put(Protocol.SProfile);
         w.Put(profile.AccountId);
         w.Put(profile.Name);
+        w.Put(profile.Clan);
         w.Put(profile.Currency);
         w.Put(profile.Xp);
         w.Put(profile.Level);
@@ -673,12 +705,18 @@ public sealed class NetServer
         w.Put(profile.Deaths);
         w.Put(profile.Headshots);
         w.Put(profile.Gold);
+        // The profile carries the character appearance and the clan so the
+        // 5.0.5 profile screen does not have to guess from the last snapshot.
+        int skin = Math.Clamp(profile.PlayerSkin, 0, Room.MaxPlayerSkin);
+        w.Put((byte)skin);
+        w.Put((byte)skin);
+        w.Put((byte)skin);
         w.Put((ushort)Math.Min(profile.Items.Count, 65535));
         foreach (string item in profile.Items) w.Put(item);
         Send(session, w, DeliveryMethod.ReliableOrdered);
     }
 
-    private void SendMatchResult(Session session, MatchSummary summary)
+    private void SendMatchResult(Session session, MatchSummary summary, byte mode)
     {
         NetDataWriter w = new();
         w.Put(Protocol.SMatchResult);
@@ -687,16 +725,55 @@ public sealed class NetServer
         w.Put(summary.Headshots);
         w.Put(summary.Money);
         w.Put(summary.Xp);
+        // v8: the result screen knows which mode paid out, so the rewards can
+        // be labelled by mode without a second packet.
+        w.Put(mode);
         Send(session, w, DeliveryMethod.ReliableOrdered);
     }
 
-    private void Reject(Session session, string reason)
+    /// <summary>
+    /// SVersionMismatch (118): a client that speaks another protocol gets the
+    /// server version and a readable reason. This is deliberately not
+    /// SJoinDeny: "room not found" was the misleading answer a 3.7.0 client
+    /// used to get for a wire it cannot parse.
+    /// </summary>
+    private void SendVersionMismatch(Session session, int clientVersion)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.SVersionMismatch);
+        w.Put(Protocol.Version);
+        w.Put($"Обнови клиент: сервер работает по протоколу v{Protocol.Version}, " +
+              $"у клиента v{clientVersion}");
+        Send(session, w, DeliveryMethod.ReliableOrdered);
+        Log($"version mismatch {session.Peer.Address}: client v{clientVersion}, server v{Protocol.Version}");
+    }
+
+    /// <summary>
+    /// SServerInfo (109, decision В-11): the "about server" card. Sent right
+    /// after SHello; counters are read from the live room manager.
+    /// </summary>
+    private void SendServerInfo(Session session)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.SServerInfo);
+        w.Put(_config.Name);
+        w.Put(Protocol.Version);
+        w.Put((ushort)Math.Clamp(_config.TickRate, 0, 65535));
+        w.Put((ushort)Math.Min(_rooms.Count, 65535));
+        w.Put((ushort)Math.Min(_rooms.PlayerCount, 65535));
+        w.Put((ushort)Math.Min(_config.MaxRooms, 65535));
+        w.Put((long)Now);
+        Send(session, w, DeliveryMethod.ReliableOrdered);
+    }
+
+    private void Reject(Session session, byte reasonCode, string reason)
     {
         NetDataWriter w = new();
         w.Put(Protocol.SJoinDeny);
+        w.Put(reasonCode);
         w.Put(reason);
         Send(session, w, DeliveryMethod.ReliableOrdered);
-        Log($"deny {session.Peer.Address}: {reason}");
+        Log($"deny {session.Peer.Address} code={reasonCode}: {reason}");
     }
 
     private static void Send(Session session, NetDataWriter writer, DeliveryMethod delivery)

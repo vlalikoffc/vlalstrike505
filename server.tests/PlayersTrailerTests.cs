@@ -5,26 +5,31 @@ namespace VlalStrike.Tests;
 
 /// <summary>
 /// SPlayers is the packet the scoreboard and the remote spawns are built from.
-/// The trailer is append-only: an old client reads the rows and ignores the
-/// tail, so the rows must stay byte-identical while the trailer grows.
+/// v8 keeps the six-field rows byte-identical and replaces the size-guessed
+/// v7 tail with an explicit <c>u8 trailerVersion</c> and a fixed stride.
 /// </summary>
 internal static class PlayersTrailerTests
 {
     public static void Register()
     {
-        Program.AddTest(("players: SPlayers rows are unchanged and the trailer carries level and skin",
-            RowsUnchangedTrailerCarriesLevelAndSkin));
-        Program.AddTest(("players: a zombie skin of 99 never reaches the wire, 0 stays default",
-            TrailerClampsSkin));
+        Program.AddTest(("players: rows stay the same, trailer v1 carries level, key, three skins and clan",
+            RowsUnchangedTrailerV1));
+        Program.AddTest(("players: a zombie skin of 99 is clamped and an invalid level is refused",
+            TrailerClampsSkinAndLevel));
+        Program.AddTest(("players: an empty room writes count 0 with a trailer version",
+            EmptyRoomTrailer));
     }
 
-    private static void RowsUnchangedTrailerCarriesLevelAndSkin()
+    private static void RowsUnchangedTrailerV1()
     {
         using Arena a = new();
         Player dummy = a.AddDummy(2);
         dummy.Level = 42;
         dummy.AccountKey = 123456;
-        dummy.SkinId = 5;
+        dummy.Head = 1;
+        dummy.Body = 2;
+        dummy.Legs = 3;
+        dummy.Clan = "VLAL";
 
         byte[] packet = LastPlayersPacket(a);
         NetDataReader r = new NetDataReader(packet);
@@ -33,8 +38,8 @@ internal static class PlayersTrailerTests
         int count = r.GetByte();
         Check.Eq(2, count, "row count");
 
-        // The old parser: six fields per row, nothing else. It must still walk
-        // the whole row block and end exactly where the trailer starts.
+        // The rows are exactly the v7 ones: a client that only knows them reads
+        // the count, walks the block and lands on the trailer version byte.
         bool sawTester = false;
         bool sawDummy = false;
         for (int i = 0; i < count; i++)
@@ -60,45 +65,65 @@ internal static class PlayersTrailerTests
             }
         }
         Check.True(sawTester && sawDummy, "both rows are present");
-        Check.Eq(count * 12, r.AvailableBytes, "old client stops before the 12-byte trailer elements");
 
-        // The new parser: id, level, account key, character skin.
+        // The version byte is what makes the tail self-describing: the old
+        // v7 parser guessed the stride from the remaining bytes.
+        Check.Eq(1, (int)r.GetByte(), "trailer version 1");
+
         int levelTester = -1;
         int levelDummy = -1;
-        int skinTester = -1;
-        int skinDummy = -1;
+        int keyTester = -1;
+        int keyDummy = -1;
+        int headTester = -1;
+        int headDummy = -1;
+        string? clanTester = null;
+        string? clanDummy = null;
         for (int i = 0; i < count; i++)
         {
             ushort id = r.GetUShort();
-            int level = r.GetInt();
+            int level = r.GetByte();
             int key = r.GetInt();
-            int skin = r.GetUShort();
+            int head = r.GetByte();
+            int body = r.GetByte();
+            int legs = r.GetByte();
+            string clan = r.GetString();
             if (id == 1)
             {
                 levelTester = level;
-                skinTester = skin;
-                Check.Eq(0, key, "tester account key default");
+                keyTester = key;
+                headTester = head;
+                clanTester = clan;
             }
             else if (id == 2)
             {
                 levelDummy = level;
-                skinDummy = skin;
-                Check.Eq(123456, key, "dummy account key");
+                keyDummy = key;
+                headDummy = head;
+                clanDummy = clan;
+                Check.Eq(2, body, "dummy body slot");
+                Check.Eq(3, legs, "dummy legs slot");
             }
         }
         Check.Eq(0, r.AvailableBytes, "the whole packet is consumed");
         Check.Eq(1, levelTester, "tester level default");
-        Check.Eq(0, skinTester, "tester has no character skin");
+        Check.Eq(0, keyTester, "tester account key default");
+        Check.Eq(0, headTester, "tester has no character skin");
+        Check.Eq("", clanTester, "tester has no clan");
         Check.Eq(42, levelDummy, "dummy level");
-        Check.Eq(5, skinDummy, "dummy character skin");
+        Check.Eq(123456, keyDummy, "dummy account key");
+        Check.Eq(1, headDummy, "dummy head slot");
+        Check.Eq("VLAL", clanDummy, "dummy clan");
     }
 
-    private static void TrailerClampsSkin()
+    private static void TrailerClampsSkinAndLevel()
     {
         using Arena a = new();
         Player dummy = a.AddDummy(2);
-        dummy.Level = 150;
-        dummy.SkinId = 99;
+        dummy.Level = 999;
+        dummy.Head = 99;
+        dummy.Body = -5;
+        dummy.Legs = 12;
+        dummy.Clan = "";
 
         byte[] packet = LastPlayersPacket(a);
         NetDataReader r = new NetDataReader(packet);
@@ -113,21 +138,39 @@ internal static class PlayersTrailerTests
             r.GetUShort();
             r.GetUShort();
         }
+        Check.Eq(1, (int)r.GetByte(), "trailer version 1");
         for (int i = 0; i < count; i++)
         {
             ushort id = r.GetUShort();
+            int level = r.GetByte();
             r.GetInt();
-            r.GetInt();
-            int skin = r.GetUShort();
+            int head = r.GetByte();
+            int body = r.GetByte();
+            int legs = r.GetByte();
+            r.GetString();
             if (id == 2)
             {
-                Check.Eq(Room.MaxPlayerSkin, skin, "zombie sprite id is clamped to the atlas range");
-            }
-            else
-            {
-                Check.Eq(0, skin, "a player without a skin keeps the default sprite");
+                Check.Eq(255, level, "level is a byte on the wire and is clamped, never wrapped");
+                Check.Eq(Room.MaxPlayerSkin, head, "zombie sprite id is clamped to the atlas range");
+                Check.Eq(0, body, "a negative slot falls back to the default sprite");
+                Check.Eq(Room.MaxPlayerSkin, legs, "an out-of-range slot is clamped, not wrapped");
             }
         }
+        Check.Eq(0, r.AvailableBytes, "the whole packet is consumed");
+    }
+
+    private static void EmptyRoomTrailer()
+    {
+        // No peers needed: the serializer is the unit under test, and a room
+        // with zero players is exactly the state after the last one leaves.
+        NetDataWriter writer = new();
+        Room.WritePlayers(writer, Array.Empty<Player>());
+        byte[] packet = writer.CopyData();
+        NetDataReader r = new NetDataReader(packet);
+        Check.Eq((int)Protocol.SPlayers, (int)r.GetByte(), "message type");
+        Check.Eq(0, (int)r.GetByte(), "no rows");
+        Check.Eq(1, (int)r.GetByte(), "the trailer version is written even for an empty room");
+        Check.Eq(0, r.AvailableBytes, "nothing else follows");
     }
 
     /// <summary>Triggers a real SendPlayers and returns the packet the loopback

@@ -99,14 +99,14 @@ internal static class Program
         Tests.Add(("input queue: overflow keeps 256 in order and drops the newest", InputQueueOverflow));
         Tests.Add(("input queue: dt is clamped to 1..4 ticks and summed for simulation", InputQueueDtClampAndSum));
         Tests.Add(("input queue: move/angles are clamped, non-finite frames rejected", InputQueueSanitizes));
-        Tests.Add(("protocol: a v6 client is denied at hello with an update message", ProtocolV6JoinDenied));
-        Tests.Add(("protocol: v7 CInput queues, legacy CInput/CPos are dropped and change nothing", WireV7InputAndLegacyPackets));
-        Tests.Add(("sim: queued frames move the player server-side, CPos position is ignored", SimQueuedFramesMovePlayer));
+        Tests.Add(("protocol: a v7 client is refused with SVersionMismatch, not a join deny", ProtocolV7JoinDenied));
+        Tests.Add(("protocol: v8 CInput queues, a stale 21-byte body is dropped and the crouch bit is ignored", WireV8InputAndLegacyPackets));
+        Tests.Add(("sim: queued frames move the player server-side, a forged position is ignored", SimQueuedFramesMovePlayer));
         Tests.Add(("sim: a 30-frame burst simulates at most 8 frames in one tick", SimBurstCappedAtMaxPerTick));
         Tests.Add(("sim: frames queued before respawn are not replayed", SimRespawnDropsQueuedFrames));
         Tests.Add(("sim: a dead body never moves, even with queued input", SimDeadBodyDoesNotMove));
         Tests.Add(("sim: the ack covers only client time the server already simulated", SimCorrectionAck));
-        Tests.Add(("sim: corrections go out at 2 Hz only after real movement, with the v7 trailer", SimCorrectionRateAndDeadZone));
+        Tests.Add(("sim: corrections go out at 2 Hz only after real movement", SimCorrectionRateAndDeadZone));
         Tests.Add(("sim: a one-frame jump tap still jumps through the input queue", SimJumpTapLatch));
         MetricsTests.Register();
         MoveTests.Register();
@@ -119,6 +119,7 @@ internal static class Program
         BotProfileTests.Register();
         BotCareerTests.Register();
         PlayersTrailerTests.Register();
+        ProtocolV8Tests.Register();
         Tests.Add(("geometry: Unity collision dumps match their manifest and load through MapStore", GeometryDumpsLoad));
         Tests.Add(("geometry: server BVH replays every Unity ray (hit/miss exact, 1 mm on solid hits)", GeometryRayParity));
     }
@@ -967,7 +968,7 @@ internal static class Program
 
     // ------------------------------------------------------- protocol v7 wire
 
-    private static (NetServer Server, int Port) StartBareServer(string tag)
+    internal static (NetServer Server, int Port) StartBareServer(string tag)
     {
         Dictionary<string, MapData> maps = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -990,18 +991,30 @@ internal static class Program
         return (server, port);
     }
 
-    private static void ProtocolV6JoinDenied()
+    private static void ProtocolV7JoinDenied()
     {
-        (NetServer server, int port) = StartBareServer("proto6");
+        (NetServer server, int port) = StartBareServer("proto7");
         EventBasedNetListener listener = new();
         NetPeer? peer = null;
-        string? deny = null;
+        int? mismatchVersion = null;
+        string? mismatchText = null;
+        string? denyText = null;
         listener.PeerConnectedEvent += p => peer = p;
         listener.NetworkReceiveEvent += (_, reader, _, _) =>
         {
             NetDataReader r = new(reader.GetRemainingBytes());
             if (r.AvailableBytes < 1) return;
-            if (r.GetByte() == Protocol.SJoinDeny) deny = r.GetString();
+            byte type = r.GetByte();
+            if (type == Protocol.SVersionMismatch)
+            {
+                mismatchVersion = r.GetInt();
+                mismatchText = r.GetString();
+            }
+            else if (type == Protocol.SJoinDeny)
+            {
+                r.GetByte();
+                denyText = r.GetString();
+            }
         };
 
         NetManager net = new(listener) { UpdateTime = 15, AutoRecycle = true };
@@ -1021,22 +1034,24 @@ internal static class Program
 
             NetDataWriter w = new();
             w.Put(Protocol.CHello);
-            w.Put(Protocol.Version - 1); // exactly a v6 client
+            w.Put(Protocol.Version - 1); // exactly a 3.7.0 client (v7)
             w.Put("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
             peer!.Send(w, DeliveryMethod.ReliableOrdered);
 
             start = server.Now;
-            while (deny == null && server.Now - start < 5f)
+            while (mismatchVersion == null && server.Now - start < 5f)
             {
                 server.Poll();
                 net.PollEvents();
                 Thread.Sleep(5);
             }
 
-            Check.True(deny != null, "v6 hello gets SJoinDeny");
-            Check.True(deny!.Contains("Обнови клиент", StringComparison.OrdinalIgnoreCase),
-                "deny text asks the player to update the client, got: \"" + deny + "\"");
-            Check.Eq(0, server.Rooms.PlayerCount, "v6 client never reaches a room");
+            Check.True(mismatchVersion != null, "v7 hello gets SVersionMismatch");
+            Check.Eq(Protocol.Version, mismatchVersion!.Value, "the server version is on the wire");
+            Check.True(mismatchText!.Contains("Обнови клиент", StringComparison.OrdinalIgnoreCase),
+                "the text asks the player to update, got: \"" + mismatchText + "\"");
+            Check.True(denyText == null, "a version mismatch is not reported as SJoinDeny");
+            Check.Eq(0, server.Rooms.PlayerCount, "v7 client never reaches a room");
         }
         finally
         {
@@ -1045,10 +1060,10 @@ internal static class Program
         }
     }
 
-    private static void WireV7InputAndLegacyPackets()
+    private static void WireV8InputAndLegacyPackets()
     {
-        (NetServer server, int port) = StartBareServer("wirev7");
-        using TestClient client = new(port, server, "wirev7");
+        (NetServer server, int port) = StartBareServer("wirev8");
+        using TestClient client = new(port, server, "wirev8");
         try
         {
             client.WaitConnected();
@@ -1065,11 +1080,11 @@ internal static class Program
             input.Put(90f);                    // yaw
             input.Put(10f);                    // pitch
             input.Put((byte)(Protocol.BtnCrouch | Protocol.BtnReload));
-            Check.Eq(1 + Protocol.InputBodySize, input.Length, "v7 CInput is 23 bytes on the wire");
+            Check.Eq(1 + Protocol.InputBodySize, input.Length, "v8 CInput is 23 bytes on the wire");
             client.Send(input);
 
-            // The old 22-byte packet (seq + 4 floats + buttons) must be dropped
-            // whole instead of being parsed as if it had a dt byte.
+            // The old v7 22-byte body (seq + 4 floats + buttons) must be
+            // dropped whole instead of being parsed as if it had a dt byte.
             NetDataWriter legacyInput = new();
             legacyInput.Put(Protocol.CInput);
             legacyInput.Put(2u);
@@ -1081,25 +1096,14 @@ internal static class Program
             Check.Eq(1 + Protocol.LegacyInputBodySize, legacyInput.Length, "legacy CInput is 22 bytes");
             client.Send(legacyInput);
 
-            // Legacy CPos must not move the authoritative body.
-            NetDataWriter legacyPos = new();
-            legacyPos.Put(Protocol.CPos);
-            legacyPos.Put(9000f);
-            legacyPos.Put(-5000f);
-            legacyPos.Put(9000f);
-            legacyPos.Put(0f);
-            legacyPos.Put(0f);
-            client.Send(legacyPos);
-
             client.PumpFor(0.3f);
 
             PlayerInputQueue? queue = PlayerInputs.Find(playerId);
-            Check.True(queue != null, "v7 player gets an input queue");
-            Check.Eq(1, queue!.Pending, "only the v7 frame is queued");
-            Check.Eq(1u, queue.LastAccepted, "v7 seq is remembered for the ack");
-            Check.Eq(2, queue.PendingDtTicks, "v7 dt is kept for simulation");
+            Check.True(queue != null, "v8 player gets an input queue");
+            Check.Eq(1, queue!.Pending, "only the v8 frame is queued");
+            Check.Eq(1u, queue.LastAccepted, "v8 seq is remembered for the ack");
+            Check.Eq(2, queue.PendingDtTicks, "v8 dt is kept for simulation");
             Check.Eq(1L, server.LegacyInputDrops, "old CInput layout is counted as dropped");
-            Check.Eq(1L, server.LegacyPosPackets, "old CPos packet is counted as ignored");
 
             Room room = server.Rooms.Get(roomId)!;
             Player p = room.Players[playerId];
@@ -1108,11 +1112,14 @@ internal static class Program
             server.Tick(server.Now, 1f / 30f);
             Check.Eq(0, queue.Pending, "the tick drains the accepted frame");
             Check.Eq(1u, p.LastInputSeq, "the simulated frame is acked for reconciliation");
-            Check.Near(0.5f, p.MoveX, 0.001f, "the v7 controls drive the server body");
-            Check.Near(-0.25f, p.MoveZ, 0.001f, "the v7 forward axis is applied");
-            Check.True(p.Crouch, "the crouch button is applied by the server");
-            Check.True(MathF.Abs(p.Position.X) < 1000f && MathF.Abs(p.Position.Z) < 1000f,
-                "legacy CPos cannot teleport the authoritative body");
+            Check.Near(0.5f, p.MoveX, 0.001f, "the v8 controls drive the server body");
+            Check.Near(-0.25f, p.MoveZ, 0.001f, "the v8 forward axis is applied");
+            // 5.0.5 has no crouch: bit 2 is reserved. A modified client that
+            // sets it must not get a crouching body, or the prediction of a
+            // stock client would drift from the server.
+            Check.True(!p.Crouch, "the reserved crouch bit is ignored by the server");
+            Check.True((p.Buttons & Protocol.BtnCrouch) != 0, "the button byte is still stored as sent");
+            Check.True((p.Buttons & Protocol.BtnReload) != 0, "a real button in the same byte still works");
         }
         finally
         {
@@ -1974,6 +1981,7 @@ internal sealed class TestClient : IDisposable
         w.Put((byte)GameMode.TeamDeathmatch);
         w.Put("Bust");
         w.Put((byte)8);
+        w.Put((ushort)0); // onlyWeaponId: not an Only room
         Send(w);
         return WaitJoinOk();
     }
@@ -1994,6 +2002,107 @@ internal sealed class TestClient : IDisposable
         w.Put(Protocol.CPing);
         w.Put(0f);
         Send(w);
+    }
+
+    public void Leave()
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CLeaveRoom);
+        Send(w);
+    }
+
+    public void SendCreateRoom(string name, string password, GameMode mode, string map,
+        byte maxPlayers, ushort onlyWeapon)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CCreateRoom);
+        w.Put(name);
+        w.Put(password);
+        w.Put((byte)mode);
+        w.Put(map);
+        w.Put(maxPlayers);
+        w.Put(onlyWeapon);
+        Send(w);
+    }
+
+    public void SendJoin(int roomId, string password)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CJoinRoom);
+        w.Put(roomId);
+        w.Put(password);
+        Send(w);
+    }
+
+    public void SendTeam(byte team, byte head, byte body, byte legs)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CTeam);
+        w.Put(team);
+        w.Put(head);
+        w.Put(body);
+        w.Put(legs);
+        Send(w);
+    }
+
+    public void SendSelectWeapon(byte slot, ushort weaponId, ushort skin,
+        params (byte Slot, byte Sticker)[] stickers)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CSelectWeapon);
+        w.Put(slot);
+        w.Put(weaponId);
+        w.Put(skin);
+        w.Put((byte)stickers.Length);
+        foreach ((byte stickerSlot, byte sticker) in stickers)
+        {
+            w.Put(stickerSlot);
+            w.Put(sticker);
+        }
+        Send(w);
+    }
+
+    public void SendRoomList(byte modeFilter)
+    {
+        NetDataWriter w = new();
+        w.Put(Protocol.CRoomList);
+        w.Put(modeFilter);
+        Send(w);
+    }
+
+    /// <summary>Drops everything received so far, so the next packet is the
+    /// one the test is about to trigger.</summary>
+    public void Drain()
+    {
+        Pump();
+        _inbox.Clear();
+    }
+
+    /// <summary>
+    /// First packet of the given type inside the timeout, positioned right
+    /// after the type byte. The rest of the inbox is left untouched.
+    /// </summary>
+    public NetDataReader? WaitFor(byte type, float timeoutSeconds = 5f)
+    {
+        float start = Time();
+        while (Time() - start < timeoutSeconds)
+        {
+            Pump();
+            int count = _inbox.Count;
+            for (int i = 0; i < count; i++)
+            {
+                byte[] data = _inbox.Dequeue();
+                if (data.Length > 0 && data[0] == type)
+                {
+                    NetDataReader r = new(data);
+                    r.GetByte();
+                    return r;
+                }
+                _inbox.Enqueue(data);
+            }
+            Thread.Sleep(10);
+        }
+        return null;
     }
 
     public readonly record struct WeaponStateReply(int Slot, int Mag, int Reserve, int MagMax,
@@ -2040,7 +2149,10 @@ internal sealed class TestClient : IDisposable
                 if (r.AvailableBytes < 1) continue;
                 byte type = r.GetByte();
                 if (type == Protocol.SJoinDeny)
-                    throw new CheckException("server denied the join: " + r.GetString());
+                {
+                    byte code = r.GetByte();
+                    throw new CheckException("server denied the join (" + code + "): " + r.GetString());
+                }
                 if (type != Protocol.SJoinOk) continue;
                 int playerId = r.GetUShort();
                 int roomId = r.GetInt();

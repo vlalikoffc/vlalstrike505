@@ -36,8 +36,23 @@ public sealed class Player
     /// <summary>Stable numeric key of AccountId for the SPlayers trailer.</summary>
     public int AccountKey;
     /// <summary>Chosen character skin, 0..8 (0 = default). 99 is a client-only
-    /// zombie look and is never sent in the players trailer.</summary>
+    /// zombie look and is never sent in the players trailer. Kept for the bot
+    /// account row; the wire carries the three slots below.</summary>
     public int SkinId;
+    /// <summary>Character skin slots (CTeam): head, body and legs are three
+    /// independent 0..8 ids from PlayerSkins. 99 is the client-only zombie
+    /// look and is never serialized.</summary>
+    public int Head;
+    public int Body;
+    public int Legs;
+    /// <summary>Clan tag from the account (SetClan), copied on join. Shown in
+    /// the 5.0.5 scoreboard; empty for players without a clan.</summary>
+    public string Clan = "";
+    /// <summary>Sticker pairs (slot 1..4, sticker id 0..44) chosen with
+    /// CSelectWeapon. Stored for the server-side sticker ownership of F7;
+    /// v8 does not broadcast them yet.</summary>
+    public int StickerCount;
+    public readonly byte[] StickerPairs = new byte[Protocol.MaxStickers * 2];
     public int Team;
     public bool Zombie;
     public Vector3 Position;
@@ -231,6 +246,10 @@ public sealed class Room
     public string Password { get; }
     public GameMode Mode { get; }
     public MapData Map { get; private set; }
+    /// <summary>Only mode (12): the weapon every player is forced to use,
+    /// chosen when the room is created (0 = none). Sent in SRoomList/SJoinOk;
+    /// the issuance itself belongs to the mode layer (F6).</summary>
+    public int OnlyWeaponId { get; }
     /// <summary>Collision world over the Unity-exported geometry of <see cref="Map"/>.</summary>
     private ServerCollisionWorld _world;
     public int MaxPlayers { get; }
@@ -252,8 +271,9 @@ public sealed class Room
     private readonly List<Player> _pendingFire = new(64);
 
     public Room(int id, string name, string password, GameMode mode, MapData map, int maxPlayers,
-        float now, Db db, IReadOnlyList<MapData> rotation)
+        float now, Db db, IReadOnlyList<MapData> rotation, int onlyWeaponId = 0)
     {
+        OnlyWeaponId = Weapons.TryGet(onlyWeaponId, out _) ? onlyWeaponId : 0;
         Id = id;
         Name = name;
         Password = password;
@@ -486,7 +506,10 @@ public sealed class Room
                         p.Yaw = frame.Yaw;
                         p.Pitch = frame.Pitch;
                         p.Buttons = frame.Buttons;
-                        p.Crouch = (frame.Buttons & Protocol.BtnCrouch) != 0;
+                        // 5.0.5 has no crouch: BtnCrouch (2) is reserved and
+                        // never set by the client, so the flag stays false even
+                        // if a modified client sends the bit.
+                        p.Crouch = false;
                         p.LastInputSeq = frame.Seq;
                         p.LastInputTime = now;
 
@@ -1593,7 +1616,8 @@ public sealed class Room
         if (float.IsFinite(yaw)) p.Yaw = yaw % 360f;
         if (float.IsFinite(pitch)) p.Pitch = Math.Clamp(pitch, -89f, 89f);
         p.Buttons = buttons;
-        p.Crouch = (buttons & Protocol.BtnCrouch) != 0;
+        // Reserved bit: 5.0.5 has no crouch, see the input drain above.
+        p.Crouch = false;
     }
 
     public void SetPosition(Player p, float x, float y, float z, float yaw, float pitch, float now)
@@ -1688,9 +1712,19 @@ public sealed class Room
             Console.WriteLine($"[pos] correct {p.Name}#{p.Id} to=({p.Position.X:F2},{p.Position.Y:F2},{p.Position.Z:F2}) ack={ack} n={p.CorrectionNumber}");
     }
 
+    /// <summary>Weapon select without stickers (bots, direct room calls).</summary>
     public void SelectWeapon(Player p, byte slot, int weaponId, int weaponSkinId, float now)
+        => SelectWeapon(p, slot, weaponId, weaponSkinId, 0, ReadOnlySpan<byte>.Empty, now);
+
+    public void SelectWeapon(Player p, byte slot, int weaponId, int weaponSkinId,
+        int stickerCount, ReadOnlySpan<byte> stickerPairs, float now)
     {
         if (!p.Alive) return;
+
+        // (0) the stickers travel in the same request as the weapon. A
+        // malformed set refuses the whole packet: the held weapon, its ammo
+        // and the previously chosen stickers stay exactly as they were.
+        if (!StickersValid(stickerCount, stickerPairs)) return;
 
         // (1) slot validation: this is the only thing that decides damage,
         // ammo and the weapon table row.
@@ -1723,6 +1757,10 @@ public sealed class Room
                 !_db.Owns(p.AccountId, "weapon_skin:" + weaponId + ":" + weaponSkinId))
                 weaponSkinId = 0;
         }
+
+        // The stickers belong to the weapon that was accepted, so they are
+        // stored only after every weapon check above has passed.
+        StoreStickers(p, stickerCount, stickerPairs);
 
         if (p.WeaponSlot == slot)
         {
@@ -1798,15 +1836,84 @@ public sealed class Room
         Broadcast(w.CopyData(), DeliveryMethod.ReliableOrdered);
     }
 
-    public void SetTeam(Player p, int team, float now)
+    /// <summary>
+    /// CTeam v8: the team plus the three character-skin slots in one packet,
+    /// exactly like ControllerManager.SetTeam in 5.0.5. The skins are applied
+    /// whatever the mode and whatever happens to the team, because the client
+    /// re-sends its appearance with every SetTeam call.
+    /// </summary>
+    /// <summary>
+    /// Validates and stores the three character-skin slots. 99 (the zombie
+    /// look) and anything outside 0..8 is refused whole: a modified client
+    /// must not paint itself with an id the atlas does not have.
+    /// </summary>
+    private static bool ApplySkin(Player p, int head, int body, int legs)
     {
-        if (Mode != GameMode.TeamDeathmatch) return;
-        if (team != 1 && team != 2) return;
+        if (head < 0 || head > MaxPlayerSkin || body < 0 || body > MaxPlayerSkin ||
+            legs < 0 || legs > MaxPlayerSkin)
+            return false;
+        if (p.Head == head && p.Body == body && p.Legs == legs) return false;
+        p.Head = head;
+        p.Body = body;
+        p.Legs = legs;
+        return true;
+    }
+
+    /// <summary>
+    /// Validates the sticker pairs of CSelectWeapon. The client sends at most
+    /// four (slot 1..4, sticker id 0..44) pairs; a count above four, a
+    /// repeated slot or a sticker the catalogue does not have refuses the
+    /// whole request. Ownership is checked by the shop in F7.
+    /// </summary>
+    private static bool StickersValid(int count, ReadOnlySpan<byte> pairs)
+    {
+        if (count < 0 || count > Protocol.MaxStickers) return false;
+        if (pairs.Length < count * 2) return false;
+        Span<byte> seen = stackalloc byte[Protocol.MaxStickers + 1];
+        for (int i = 0; i < count; i++)
+        {
+            int slot = pairs[i * 2];
+            int sticker = pairs[i * 2 + 1];
+            if (slot < 1 || slot > Protocol.MaxStickers) return false;
+            if (seen[slot] != 0) return false;
+            seen[slot] = 1;
+            if (!Stickers.TryGet(sticker, out _)) return false;
+        }
+        return true;
+    }
+
+    private static void StoreStickers(Player p, int count, ReadOnlySpan<byte> pairs)
+    {
+        p.StickerCount = count;
+        for (int i = 0; i < count * 2; i++) p.StickerPairs[i] = pairs[i];
+    }
+
+    public void SetTeam(Player p, int team, int head, int body, int legs, float now)
+    {
+        bool skinsChanged = ApplySkin(p, head, body, legs);
+        if (Mode != GameMode.TeamDeathmatch)
+        {
+            if (skinsChanged) SendPlayers();
+            return;
+        }
+        if (team != 1 && team != 2)
+        {
+            if (skinsChanged) SendPlayers();
+            return;
+        }
 
         // Picking the team you already have used to force a respawn: that was
         // a free heal, full ammo and a teleport, spammable from the team menu.
-        if (p.Team == team) return;
-        if (now < p.NextTeamAt) return;
+        if (p.Team == team)
+        {
+            if (skinsChanged) SendPlayers();
+            return;
+        }
+        if (now < p.NextTeamAt)
+        {
+            if (skinsChanged) SendPlayers();
+            return;
+        }
 
         int maxPerTeam = Math.Max(1, MaxPlayers / 2);
         int blue = TeamCount(1);
@@ -1871,10 +1978,10 @@ public sealed class Room
     }
 
     /// <summary>
-    /// Serializes SPlayers: message type, the fixed rows, then the v7 trailer.
-    /// The trailer is append-only: the historical order (id, level, account
-    /// key) stays, new fields go at the end of every element, so old clients
-    /// stop after the rows and old bots stop after the fields they know.
+    /// Serializes SPlayers v8: message type, u8 row count, the rows, then an
+    /// explicit <c>u8 trailerVersion</c> and a fixed stride per player. There
+    /// is no guessing by the remaining bytes (the v7 parser had to infer the
+    /// stride from the packet length): the version byte says what follows.
     /// </summary>
     public static void WritePlayers(NetDataWriter w, ICollection<Player> players)
     {
@@ -1893,17 +2000,22 @@ public sealed class Room
             w.Put((ushort)Math.Min(p.Kills, 65535));
             w.Put((ushort)Math.Min(p.Deaths, 65535));
         }
-        // v7 trailer: count x (id, level, numeric account key, character skin).
-        // The protocol version does not move: old clients read the rows and
-        // stop, bots and the scoreboard read the tail.
+        // Trailer v1: fixed stride (u16 id, u8 level, i32 account key, u8
+        // head, u8 body, u8 legs, string clan). A client reads the version
+        // first, so a later version can grow the stride without a new message
+        // number, and a v8 client never misreads the tail.
+        w.Put((byte)1);
         foreach (Player p in players)
         {
             w.Put((ushort)p.Id);
-            w.Put(p.Level);
+            w.Put((byte)Math.Clamp(p.Level, 0, 255));
             w.Put(p.AccountKey);
             // 0..8 are real atlas sprites; a stray 99 must never reach a live
             // player and paint the zombie look on him.
-            w.Put((ushort)Math.Clamp(p.SkinId, 0, MaxPlayerSkin));
+            w.Put((byte)Math.Clamp(p.Head, 0, MaxPlayerSkin));
+            w.Put((byte)Math.Clamp(p.Body, 0, MaxPlayerSkin));
+            w.Put((byte)Math.Clamp(p.Legs, 0, MaxPlayerSkin));
+            w.Put(p.Clan ?? "");
         }
     }
 
@@ -1942,6 +2054,12 @@ public sealed class Room
             w.Put((ushort)Math.Clamp(p.WeaponSkinId, 0, 65535));
             w.Put((ushort)Math.Min(p.Kills, 65535));
             w.Put((ushort)Math.Min(p.Deaths, 65535));
+            // v8: the three character-skin slots travel with the body, so a
+            // remote player is painted from the same server state as the
+            // scoreboard (never from a client-side guess).
+            w.Put((byte)Math.Clamp(p.Head, 0, MaxPlayerSkin));
+            w.Put((byte)Math.Clamp(p.Body, 0, MaxPlayerSkin));
+            w.Put((byte)Math.Clamp(p.Legs, 0, MaxPlayerSkin));
         }
 
         Broadcast(w.CopyData(), DeliveryMethod.Unreliable);

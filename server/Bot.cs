@@ -92,6 +92,14 @@ public static class Bot
         public readonly Dictionary<int, int> PlayerAccountKeys = new();
         /// <summary>Character skin per player id from the SPlayers trailer.</summary>
         public readonly Dictionary<int, int> PlayerSkins = new();
+        public readonly Dictionary<int, int> PlayerSkinsBody = new();
+        public readonly Dictionary<int, int> PlayerSkinsLegs = new();
+        /// <summary>Clan tag per player id from the SPlayers trailer.</summary>
+        public readonly Dictionary<int, string> PlayerClans = new();
+        /// <summary>Three character-skin slots this bot sends with CTeam.</summary>
+        public int SkinHead;
+        public int SkinBody;
+        public int SkinLegs;
         public MapData? Map;
         public NavMesh? Nav;
         public readonly List<Vector3> Path = new();
@@ -476,6 +484,13 @@ public static class Bot
             Career = BotCareer.FromServer(MyLevel, xp, currency, gold, items, seed);
             AimSkill = Skill.AimSkill;
             ReactionTime = Skill.ReactionTime;
+            // v8 carries three independent character-skin slots. The bot
+            // account still owns one "player_skin:N" item, so it wears that
+            // skin in all three slots; per-slot inventory is F7.
+            int skin = Career.HasCharacterSkin ? Math.Clamp(Career.PlayerSkin, 0, Room.MaxPlayerSkin) : 0;
+            SkinHead = skin;
+            SkinBody = skin;
+            SkinLegs = skin;
             if (!Zombie)
             {
                 WeaponId = Career.PrimaryId;
@@ -500,6 +515,7 @@ public static class Bot
                         float time = reader.GetFloat();
                         string account = reader.GetString();
                         string name = reader.GetString();
+                        string clan = reader.GetString();
                         long currency = reader.GetLong();
                         long xp = reader.GetLong();
                         int level = reader.GetInt();
@@ -512,7 +528,7 @@ public static class Bot
                         for (int i = 0; i < items; i++) inventory.Add(reader.GetString());
                         MyId = id;
                         ApplyProfile(level, currency, xp, gold, inventory);
-                        Trace($"[{Name}] hello from {serverName} v{version} id={id} account={account} name=\"{name}\" money={currency} xp={xp} level={level} kd={kills}/{deaths} hs={headshots} gold={gold} items={items}");
+                        Trace($"[{Name}] hello from {serverName} v{version} id={id} account={account} name=\"{name}\" clan=\"{clan}\" money={currency} xp={xp} level={level} kd={kills}/{deaths} hs={headshots} gold={gold} items={items}");
                         if (string.IsNullOrEmpty(name))
                         {
                             NetDataWriter w = new();
@@ -558,6 +574,12 @@ public static class Bot
                         ushort blue = reader.GetUShort();
                         ushort red = reader.GetUShort();
                         float timer = reader.GetFloat();
+                        // v8 tail: Only weapon, three skin slots and the clan.
+                        int onlyWeapon = reader.GetUShort();
+                        reader.GetByte(); // head
+                        reader.GetByte(); // body
+                        reader.GetByte(); // legs
+                        string clan = reader.GetString();
                         bool wasCreate = CreateRoom >= 0;
                         int previousRoom = JoinedRoomId;
                         Joined = true;
@@ -602,12 +624,16 @@ public static class Bot
                         Jumps = 0;
                         StuckEvents = 0;
                         ResetMatchMemory(previousRoom != 0 && previousRoom != roomId ? "room change" : "join");
-                        Trace($"[{Name}] joined room={roomId} mode={mode} map={category}/{map} team={team} spawn=({x:F1},{y:F1},{z:F1}) yaw={yaw:F1} tick={tick} state={state} score={blue}:{red} timer={timer:F0} navmap={(Map != null ? "yes" : "no")} navnodes={Nav?.Nodes.Length ?? 0}");
+                        Trace($"[{Name}] joined room={roomId} mode={mode} map={category}/{map} team={team} spawn=({x:F1},{y:F1},{z:F1}) yaw={yaw:F1} tick={tick} state={state} score={blue}:{red} timer={timer:F0} only={onlyWeapon} clan=\"{clan}\" navmap={(Map != null ? "yes" : "no")} navnodes={Nav?.Nodes.Length ?? 0}");
+                        SendTeam();
                         SendWeapon();
                         break;
                     }
                     case Protocol.SJoinDeny:
-                        Trace($"[{Name}] denied: {reader.GetString()}");
+                    {
+                        byte code = reader.GetByte();
+                        string reason = reader.GetString();
+                        Trace($"[{Name}] denied code={code}: {reason}");
                         if (Auto)
                         {
                             DesiredRoom = -1;
@@ -616,6 +642,7 @@ public static class Bot
                             LastJoinTry = 0f;
                         }
                         break;
+                    }
                     case Protocol.SSnapshot:
                     {
                         uint tick = reader.GetUInt();
@@ -643,6 +670,9 @@ public static class Bot
                             reader.GetUShort(); // weapon skin
                             ushort kills = reader.GetUShort();
                             ushort deaths = reader.GetUShort();
+                            byte head = reader.GetByte();
+                            byte body = reader.GetByte();
+                            byte legs = reader.GetByte();
                             Vector3 pos = new(x, y, z);
                             if (id == MyId)
                             {
@@ -654,6 +684,12 @@ public static class Bot
                                 MyAlive = (flags & 1) != 0;
                             }
                             Targets[id] = (pos, team, (flags & 1) != 0);
+                            if (id != MyId)
+                            {
+                                PlayerSkins[id] = head;
+                                PlayerSkinsBody[id] = body;
+                                PlayerSkinsLegs[id] = legs;
+                            }
                             if (i < 4)
                                 players += $" [{id} t{team} h{health} p({x:F1},{y:F1},{z:F1}) f{flags}]";
                         }
@@ -980,29 +1016,47 @@ public static class Bot
                             reader.GetUShort();
                             reader.GetUShort();
                         }
-                        // v7 trailer: count x (id, level, account key, skin). The
-                        // skin is appended after the fields bots already know,
-                        // so both 10- and 12-byte elements are valid here. Read
-                        // only what the packet actually carries.
-                        int stride = reader.AvailableBytes >= count * 12 ? 12
-                            : reader.AvailableBytes >= count * 10 ? 10 : 0;
-                        if (stride > 0)
+                        // v8 trailer: an explicit version byte, then a fixed
+                        // stride (id, u8 level, i32 account key, three skin
+                        // slots, clan string). No guessing by remaining bytes.
+                        if (reader.AvailableBytes < 1) break;
+                        int trailerVersion = reader.GetByte();
+                        if (trailerVersion == 1)
                         {
                             PlayerLevels.Clear();
                             PlayerAccountKeys.Clear();
                             PlayerSkins.Clear();
+                            PlayerSkinsBody.Clear();
+                            PlayerSkinsLegs.Clear();
+                            PlayerClans.Clear();
                             for (int i = 0; i < count; i++)
                             {
                                 int id = reader.GetUShort();
-                                PlayerLevels[id] = reader.GetInt();
+                                PlayerLevels[id] = reader.GetByte();
                                 PlayerAccountKeys[id] = reader.GetInt();
-                                PlayerSkins[id] = stride == 12 ? reader.GetUShort() : 0;
+                                PlayerSkins[id] = reader.GetByte();
+                                PlayerSkinsBody[id] = reader.GetByte();
+                                PlayerSkinsLegs[id] = reader.GetByte();
+                                PlayerClans[id] = reader.GetString();
                             }
                         }
                         break;
                     }
                     case Protocol.SPong:
                         break;
+                    case Protocol.SServerInfo:
+                    {
+                        // v8 "about server" card, pushed after SHello.
+                        string server = reader.GetString();
+                        int serverVersion = reader.GetInt();
+                        int rate = reader.GetUShort();
+                        int rooms = reader.GetUShort();
+                        int players = reader.GetUShort();
+                        int maxRooms = reader.GetUShort();
+                        long uptime = reader.GetLong();
+                        Trace($"[{Name}] server info name=\"{server}\" v{serverVersion} rate={rate} rooms={rooms} players={players} max={maxRooms} uptime={uptime:F0}s");
+                        break;
+                    }
                     case Protocol.SRoomList:
                     {
                         int count = reader.GetUShort();
@@ -1017,6 +1071,7 @@ public static class Bot
                             int max = reader.GetByte();
                             bool password = reader.GetBool();
                             byte state = reader.GetByte();
+                            reader.GetUShort(); // Only weapon, bot loadout is its own
                             Shared.Rooms.Add(new RoomEntry(id, name, mode, map, players, max, password, state));
                         }
                         Shared.RoomsAt = (float)Environment.TickCount64 / 1000f;
@@ -1027,6 +1082,7 @@ public static class Bot
                     {
                         string account = reader.GetString();
                         string name = reader.GetString();
+                        string clan = reader.GetString();
                         long currency = reader.GetLong();
                         long xp = reader.GetLong();
                         int level = reader.GetInt();
@@ -1034,11 +1090,14 @@ public static class Bot
                         int deaths = reader.GetInt();
                         int headshots = reader.GetInt();
                         long gold = reader.GetLong();
+                        reader.GetByte(); // head skin
+                        reader.GetByte(); // body skin
+                        reader.GetByte(); // legs skin
                         int items = reader.GetUShort();
                         List<string> inventory = new(items);
                         for (int i = 0; i < items; i++) inventory.Add(reader.GetString());
                         ApplyProfile(level, currency, xp, gold, inventory);
-                        Trace($"[{Name}] profile account={account} name=\"{name}\" money={currency} xp={xp} level={level} kd={kills}/{deaths} hs={headshots} gold={gold}");
+                        Trace($"[{Name}] profile account={account} name=\"{name}\" clan=\"{clan}\" money={currency} xp={xp} level={level} kd={kills}/{deaths} hs={headshots} gold={gold}");
                         break;
                     }
                     case Protocol.SMatchResult:
@@ -1048,7 +1107,8 @@ public static class Bot
                         int headshots = reader.GetInt();
                         long money = reader.GetLong();
                         long xp = reader.GetLong();
-                        Trace($"[{Name}] match result kills={kills} deaths={deaths} hs={headshots} money={money} xp={xp}");
+                        byte mode = reader.GetByte();
+                        Trace($"[{Name}] match result mode={mode} kills={kills} deaths={deaths} hs={headshots} money={money} xp={xp}");
                         ResetMatchMemory("match result");
                         break;
                     }
@@ -2035,6 +2095,12 @@ public static class Bot
                 w.Put((byte)CreateRoom);
                 w.Put(RequestedMap);
                 w.Put((byte)12);
+                // Only (12) rooms carry the one weapon; 0 for every other mode.
+                ushort onlyWeapon = CreateRoom == (byte)GameMode.Only &&
+                                    Weapons.TryGet(Career.PrimaryId, out _)
+                    ? (ushort)Career.PrimaryId
+                    : (ushort)0;
+                w.Put(onlyWeapon);
                 peer.Send(w, DeliveryMethod.ReliableOrdered);
                 LastJoinTry = ClockNow;
                 Trace($"[{Name}] create room map={RequestedMap} mode={CreateRoom}");
@@ -2055,6 +2121,7 @@ public static class Bot
             if (Peer == null) return;
             NetDataWriter w = new();
             w.Put(Protocol.CRoomList);
+            w.Put(Protocol.RoomListAllModes);
             Peer.Send(w, DeliveryMethod.ReliableOrdered);
         }
 
@@ -2134,6 +2201,12 @@ public static class Bot
                         w.Put((byte)CreateRoom);
                         w.Put(RequestedMap);
                         w.Put((byte)12);
+                        // Only (12) rooms carry the one weapon; 0 for every other mode.
+                        ushort onlyWeapon = CreateRoom == (byte)GameMode.Only &&
+                                            Weapons.TryGet(Career.PrimaryId, out _)
+                            ? (ushort)Career.PrimaryId
+                            : (ushort)0;
+                        w.Put(onlyWeapon);
                         Peer.Send(w, DeliveryMethod.ReliableOrdered);
                     }
                     else if (JoinRoom >= 0)
@@ -2265,6 +2338,10 @@ public static class Bot
             if (Peer == null || !Joined || Zombie) return;
             int id = slot == 0 ? 17 : slot == 1 ? Career.PistolId : Career.PrimaryId;
             int skin = slot == 0 ? 0 : slot == 1 ? Career.PistolSkin : Career.PrimarySkin;
+            // Only the 46 ids of the 5.0.5 table exist. A bad career id is
+            // replaced by the slot default, never sent as a bogus weapon.
+            if (!Weapons.FitsSlot(id, slot, out _)) id = Room.SlotDefaults[slot];
+            if (skin > 0 && !BotSkins.IsValid(id, skin)) skin = 0;
             WeaponSlot = slot;
             WeaponId = id;
             WeaponSkinId = skin;
@@ -2277,8 +2354,27 @@ public static class Bot
             w.Put((byte)slot);
             w.Put((ushort)id);
             w.Put((ushort)skin);
+            w.Put((byte)0); // stickers: the bot owns none yet (F7)
             Peer.Send(w, DeliveryMethod.ReliableOrdered);
             Trace($"[{Name}] weapon slot={slot} id={id} dry={DrySwitches}");
+        }
+
+        /// <summary>
+        /// CTeam v8: the bot team and its three character-skin slots. Sent
+        /// once after SJoinOk, where the 5.0.5 client sends it on spawn. The
+        /// server applies the skins even when the team is already our team.
+        /// </summary>
+        private void SendTeam()
+        {
+            if (Peer == null || !Joined) return;
+            NetDataWriter w = new();
+            w.Put(Protocol.CTeam);
+            w.Put((byte)MyTeam);
+            w.Put((byte)SkinHead);
+            w.Put((byte)SkinBody);
+            w.Put((byte)SkinLegs);
+            Peer.Send(w, DeliveryMethod.ReliableOrdered);
+            Trace($"[{Name}] team={MyTeam} skins={SkinHead}/{SkinBody}/{SkinLegs}");
         }
 
         private void SendWeapon()
@@ -2287,11 +2383,14 @@ public static class Bot
             int slot = Zombie ? 0 : WeaponSlot;
             int id = Zombie ? 17 : WeaponId;
             int skin = Zombie ? 0 : WeaponSkinId;
+            if (!Weapons.FitsSlot(id, slot, out _)) id = Room.SlotDefaults[slot];
+            if (skin > 0 && !BotSkins.IsValid(id, skin)) skin = 0;
             NetDataWriter w = new();
             w.Put(Protocol.CSelectWeapon);
             w.Put((byte)slot);
             w.Put((ushort)id);
             w.Put((ushort)skin);
+            w.Put((byte)0); // stickers: the bot owns none yet (F7)
             Peer.Send(w, DeliveryMethod.ReliableOrdered);
             Trace($"[{Name}] select weapon slot={slot} id={id}");
         }
