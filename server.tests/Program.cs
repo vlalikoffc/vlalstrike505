@@ -1375,13 +1375,19 @@ internal static class Program
             int jumps = 0;
             bool wasGrounded = p.Grounded;
 
+            // One sequence number for the whole test: the queue drops anything
+            // at or below LastAccepted as Stale, and a real client never
+            // restarts numbering mid-session. Restarting at 1 after the settle
+            // loop made the tap frames stale, so the motor never saw them.
+            uint seq = 1;
+
             // Let the spawn fall settle on the floor first: a body that is
             // still in the air cannot jump in the motor.
             for (int tick = 0; tick < 60 && !p.Grounded; tick++)
             {
                 q.BeginTick();
-                q.Enqueue((uint)(1000 + tick * 2), 1, 0f, 0f, 0f, 0f, 0);
-                q.Enqueue((uint)(1001 + tick * 2), 1, 0f, 0f, 0f, 0f, 0);
+                q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, 0);
+                q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, 0);
                 a.Step(0.02f);
             }
             Check.True(p.Grounded, "the spawned body settles on the floor before the tap");
@@ -1392,15 +1398,15 @@ internal static class Program
             // The tap is shorter than one motor step and the next frame clears
             // the button, exactly what a 60 Hz client sends for a quick tap.
             q.BeginTick();
-            q.Enqueue(1, 1, 0f, 0f, 0f, 0f, Protocol.BtnJump);
-            q.Enqueue(2, 1, 0f, 0f, 0f, 0f, 0);
+            q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, Protocol.BtnJump);
+            q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, 0);
             a.Step(0.02f);
 
             for (int tick = 0; tick < 80; tick++) // 1.6 s of neutral frames
             {
                 q.BeginTick();
-                q.Enqueue((uint)(3 + tick * 2), 1, 0f, 0f, 0f, 0f, 0);
-                q.Enqueue((uint)(4 + tick * 2), 1, 0f, 0f, 0f, 0f, 0);
+                q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, 0);
+                q.Enqueue(seq++, 1, 0f, 0f, 0f, 0f, 0);
                 a.Step(0.02f);
                 peak = MathF.Max(peak, p.Position.Y);
                 if (wasGrounded && !p.Grounded) jumps++;

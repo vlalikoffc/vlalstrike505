@@ -98,9 +98,22 @@ internal static class GeometryMotionTests
                 previous = st.Position;
             }
 
+            // The client 5.0.5 really does walk a slope slower than flat.
+            // UpdateSlopeFactor (client/Assets/Scripts/Assembly-CSharp/
+            // vp_FPController.cs:488-524) computes
+            //     1 + (1 - Angle(groundNormal, throttle) / 90)
+            // and climbing makes that Angle 90 + slope, so the factor becomes
+            // 1 - slope/90; MotorSlopeSpeedUp == 1 (Player.prefab:168) means
+            // "multiply by nValue.float12 = 1.2". Horizontal speed is then
+            // flat * factor and the path along the surface divides by
+            // cos(slope). A flat-speed 0.95 threshold is unreachable at 30 deg
+            // by design (0.8 / cos 30 = 0.92), so compare with the client.
             float path = (st.Position - mark).Length() / 1f;
-            Check.True(path >= flat * 0.95f,
-                $"{degrees} deg ramp surface speed {path:F2} m/s vs flat {flat:F2} m/s");
+            float slopeFactor = (1f - degrees / 90f) * 1.2f;
+            float expected = flat * slopeFactor / MathF.Cos(degrees * MathF.PI / 180f);
+            Check.True(MathF.Abs(path - expected) <= expected * 0.03f,
+                $"{degrees} deg ramp surface speed {path:F2} m/s vs client {expected:F2} m/s " +
+                $"(flat {flat:F2} m/s, slope factor {slopeFactor:F3})");
             Check.Eq(0, backSteps, $"{degrees} deg ramp steps that slid backwards");
             Check.Eq(0, airSteps, $"{degrees} deg ramp steps without ground");
             Check.True(st.Position.Y > startY + 0.5f,

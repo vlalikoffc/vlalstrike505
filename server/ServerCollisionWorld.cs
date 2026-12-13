@@ -77,9 +77,11 @@ public sealed class ServerCollisionWorld : ICollisionWorld
             float got = Horizontal(position - start);
             if (grounded && wanted > 1e-4f && got < wanted * 0.5f)
             {
-                // Lift by the step offset only: lifting by the capsule radius
-                // would let the body climb ledges far above one step.
-                float lift = Defaults.StepOffset + MoveConfig.SkinWidth;
+                // Lift by CharacterController.stepOffset alone (0.3,
+                // Player.prefab:104). The skin width is a contact offset, not
+                // part of the step: adding it (0.38 total) let the capsule take
+                // a 0.42 m ledge and walk up a 60 degree face.
+                float lift = Defaults.StepOffset;
                 Vector3 lifted = start + new Vector3(0f, lift, 0f);
                 Vector3 candidate = lifted;
                 // Retry the walk horizontally: replaying the anti-bump part of
