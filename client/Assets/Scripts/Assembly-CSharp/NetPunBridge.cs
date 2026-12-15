@@ -8,12 +8,12 @@ using UnityEngine;
 /// Bridges the v8 transport (NetClient) onto the PUN callback surface that the
 /// game still implements (PhotonClassesManager.SendMessage -> PunBehaviour.*).
 ///
-/// After В-18 the old NetworkingPeer is out of the loop, so nothing raised those
-/// callbacks any more: OnJoinedRoom never fired, the map never loaded and the
-/// player never spawned. This component is the single place where NetClient
-/// events become PUN messages, so the existing overrides (about fifty across the
-/// modes) keep working unchanged. It invents no data: every argument comes from
-/// the NetClient row that caused the callback.
+/// After the hybrid decision the old NetworkingPeer is out of the loop, so
+/// nothing raised those callbacks any more: OnJoinedRoom never fired, the map
+/// never loaded and the player never spawned. This component is the single
+/// place where NetClient events become PUN messages, so the existing overrides
+/// (about fifty across the modes) keep working unchanged. It invents no data:
+/// every argument comes from the NetClient row that caused the callback.
 /// </summary>
 public sealed class NetPunBridge : MonoBehaviour
 {
@@ -26,7 +26,7 @@ public sealed class NetPunBridge : MonoBehaviour
 		{
 			return _instance;
 		}
-		GameObject go = new GameObject(NetPunBridge);
+		GameObject go = new GameObject("NetPunBridge");
 		UnityEngine.Object.DontDestroyOnLoad(go);
 		_instance = go.AddComponent<NetPunBridge>();
 		return _instance;
@@ -36,7 +36,7 @@ public sealed class NetPunBridge : MonoBehaviour
 
 	private readonly Dictionary<ushort, PhotonPlayer> _roster = new Dictionary<ushort, PhotonPlayer>();
 
-	/// <summary>Cheap signature of the roster: cheap to build, enough to notice a change.</summary>
+	/// <summary>Cheap roster signature: enough to notice a join or a leave.</summary>
 	private string _rosterSignature = string.Empty;
 
 	private bool _readySent;
@@ -83,7 +83,7 @@ public sealed class NetPunBridge : MonoBehaviour
 		client.Denied += OnNetDenied;
 		client.RoomsUpdated += OnNetRoomsUpdated;
 		client.MapChanged += OnNetMapChanged;
-		Debug.Log([Bridge] attached to NetClient, state= + client.CurrentState);
+		Debug.Log("[Bridge] attached to NetClient, state=" + client.CurrentState);
 		if (client.IsReady)
 		{
 			OnNetReady();
@@ -125,7 +125,7 @@ public sealed class NetPunBridge : MonoBehaviour
 
 	private void OnNetJoined()
 	{
-		// The room roster arrives right after SJoinOk: snapshot it first so the
+		// The roster arrives right after SJoinOk: snapshot it first so the
 		// players already in the room are not reported as just connected.
 		SnapshotRoster();
 		Send(PhotonNetworkingMessage.OnJoinedRoom);
@@ -161,8 +161,8 @@ public sealed class NetPunBridge : MonoBehaviour
 	private void OnNetMapChanged(string previous, string next)
 	{
 		Hashtable changed = new Hashtable();
-		changed[map] = next ?? string.Empty;
-		changed[previous] = previous ?? string.Empty;
+		changed["map"] = next ?? string.Empty;
+		changed["previous"] = previous ?? string.Empty;
 		Send(PhotonNetworkingMessage.OnPhotonCustomRoomPropertiesChanged, changed);
 	}
 
@@ -278,7 +278,7 @@ public sealed class NetPunBridge : MonoBehaviour
 		}
 		catch (Exception e)
 		{
-			Debug.LogError([Bridge]  + message +  threw:  + e);
+			Debug.LogError("[Bridge] " + message + " threw: " + e);
 		}
 	}
 }

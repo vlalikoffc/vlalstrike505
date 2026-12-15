@@ -63,10 +63,15 @@ public class mServerList : MonoBehaviour
 
 	private void Start()
 	{
+		showFullServers = PlayerPrefs.GetInt("showFullServers", 1) == 1;
+		showPasswordServers = PlayerPrefs.GetInt("showPasswordServers", 1) == 1;
+		sortServers = PlayerPrefs.GetInt("sortServers") == 1;
+	}
+
 	/// <summary>
 	/// The browser asks the server for the list (CRoomList, SRoomList 102) and
-	/// then follows the push: every new list rebuilds the rows instead of the
-	/// old poll of PhotonNetwork.GetRoomList, which nobody refreshed.
+	/// then follows the push, so a new row appears without reopening the panel.
+	/// Replaces the old PhotonNetwork.GetRoomList poll nobody refreshed.
 	/// </summary>
 	private void OnEnable()
 	{
@@ -94,11 +99,6 @@ public class mServerList : MonoBehaviour
 			ServerListParent.GetComponent<UIScrollView>().ResetPosition();
 			StartCoroutine(CreateServerList(true));
 		}
-	}
-
-		showFullServers = PlayerPrefs.GetInt("showFullServers", 1) == 1;
-		showPasswordServers = PlayerPrefs.GetInt("showPasswordServers", 1) == 1;
-		sortServers = PlayerPrefs.GetInt("sortServers") == 1;
 	}
 
 	[SkipRename]

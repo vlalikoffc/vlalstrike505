@@ -27,7 +27,7 @@ public class UISelectTeam : MonoBehaviour
 
 	public static void OnStart()
 	{
-		UIPanelManager.ShowPanel(SelectTeam);
+		UIPanelManager.ShowPanel("SelectTeam");
 		instance.UpdateList();
 		instance.Timer = TimerManager.In(0.1f, -1, 0.1f, instance.UpdateList);
 	}
@@ -69,8 +69,8 @@ public class UISelectTeam : MonoBehaviour
 		int maxPlayers = MaxPlayers(client);
 		BluePlayersLabel.text = blue.ToString();
 		RedPlayersLabel.text = red.ToString();
-		BlueCountLabel.text = bluePlayersCount + / + maxPlayers / 2;
-		RedCountLabel.text = redPlayersCount + / + maxPlayers / 2;
+		BlueCountLabel.text = bluePlayersCount + "/" + maxPlayers / 2;
+		RedCountLabel.text = redPlayersCount + "/" + maxPlayers / 2;
 	}
 
 	[SkipRename]
