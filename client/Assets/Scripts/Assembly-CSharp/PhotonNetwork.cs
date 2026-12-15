@@ -72,20 +72,25 @@ public static class PhotonNetwork
 	internal static int lastUsedViewSubIdStatic;
 	internal static List<int> manuallyAllocatedViewIds = new List<int>();
 
-	public static string gameVersion { get; set; }
-
 	/// <summary>
-	/// Wire version the client speaks. PUN's gameVersion is part of the
-	/// handshake; here CHello carries NetProtocol.Version, so an unset value
-	/// reports that number instead of an empty string.
+	/// PUN's app version string. The v8 handshake carries NetProtocol.Version in
+	/// CHello, so this stays informational: it reports the wire version when
+	/// nothing set it, which is what the log and the about-screen show.
 	/// </summary>
-	public static string ProtocolVersionText
+	public static string gameVersion
 	{
 		get
 		{
-			return NetProtocol.Version.ToString();
+			return string.IsNullOrEmpty(m_gameVersion) ? NetProtocol.Version.ToString() : m_gameVersion;
+		}
+		set
+		{
+			m_gameVersion = value;
+			WarnOnce("gameVersion", "v8 negotiates NetProtocol.Version (" + NetProtocol.Version + "), the PUN version string is informational");
 		}
 	}
+
+	private static string m_gameVersion = NetProtocol.Version.ToString();
 
 	private static bool isOfflineMode;
 	private static bool m_automaticallySyncScene;
