@@ -37,6 +37,7 @@ public static class F3FixRayProbe
     }
 
     private static HashSet<GameObject> dynamicRoots;
+    private static bool recook;
 
     public static void Probe()
     {
@@ -44,6 +45,7 @@ public static class F3FixRayProbe
         string raysPath = Arg("-probeRays");
         string outPath = Arg("-probeOut");
         int variant = int.Parse(Arg("-probeVariant") ?? "0", CultureInfo.InvariantCulture);
+        recook = (Arg("-probeRecook") ?? "0") == "1";
         if (string.IsNullOrEmpty(scenePath) || string.IsNullOrEmpty(raysPath) || string.IsNullOrEmpty(outPath))
         {
             Console.WriteLine("PROBE missing args");
@@ -95,6 +97,7 @@ public static class F3FixRayProbe
 
             List<string> hits = new List<string>();
             List<float> dists = new List<float>();
+            List<Collider> orderCollider = new List<Collider>();
             foreach (Collider c in all)
             {
                 if (c == null) continue;
@@ -104,6 +107,7 @@ public static class F3FixRayProbe
                 if (!c.Raycast(r, out hit, 5000f)) continue;
                 hits.Add(tag + " " + Describe(c, hit));
                 dists.Add(hit.distance);
+                orderCollider.Add(c);
             }
 
             int[] order = new int[hits.Count];
@@ -122,12 +126,54 @@ public static class F3FixRayProbe
                     break;
                 }
             }
+
+            if (recook && order.Length > 0)
+            {
+                Collider nearest = orderCollider[order[0]];
+                if (nearest is MeshCollider)
+                {
+                    float before = keys[0];
+                    float after = Recook(nearest, ray, out bool recooked);
+                    sb.AppendLine("  RECOOK " + ray.Label + " t_before=" +
+                                  before.ToString("F4", CultureInfo.InvariantCulture) +
+                                  " t_after=" + after.ToString("F4", CultureInfo.InvariantCulture) +
+                                  " delta=" + ((after - before) * 1000f).ToString("F4", CultureInfo.InvariantCulture) +
+                                  " mm recooked=" + (recooked ? 1 : 0));
+                }
+                else
+                {
+                    sb.AppendLine("  RECOOK " + ray.Label + " nearest is not a MeshCollider, skipped");
+                }
+            }
         }
 
         File.WriteAllText(outPath, sb.ToString());
         Console.WriteLine(sb.ToString());
         Console.WriteLine("PROBE wrote " + outPath);
         EditorApplication.Exit(0);
+    }
+
+    // Drops PhysX's cooked copy of a MeshCollider and forces a fresh cook from
+    // the same mesh. In-memory only: the scene is never saved.
+    private static float Recook(Collider collider, RayLine ray, out bool recooked)
+    {
+        recooked = false;
+        MeshCollider mc = collider as MeshCollider;
+        if (mc == null || mc.sharedMesh == null) return -1f;
+        Mesh mesh = mc.sharedMesh;
+        bool convex = mc.convex;
+        mc.enabled = false;
+        mc.sharedMesh = null;
+        mc.convex = !convex;
+        Physics.SyncTransforms();
+        mc.convex = convex;
+        mc.sharedMesh = mesh;
+        mc.enabled = true;
+        Physics.SyncTransforms();
+        recooked = true;
+        RaycastHit hit;
+        if (!mc.Raycast(new Ray(ray.Origin, ray.Direction), out hit, 5000f)) return -1f;
+        return hit.distance;
     }
 
     private static void ApplyVariant(Scene scene, int variant)
