@@ -1721,6 +1721,12 @@ public sealed class NetClient : MonoBehaviour
 		VlalLog.Info("offline mode");
 	}
 
+	/// <summary>True only when a live room on a real server owns the match.
+	/// Mirrors the condition NetPlayers.Update already uses to decide whether
+	/// input may be sent: everything else is a local game, exactly like the
+	/// offline 5.0.5 build. Local damage is allowed only when this is false.</summary>
+	public bool IsAuthoritative => Instance != null && IsReady && !LocalSession && RoomId >= 0;
+
 	/// <summary>True while the local player may own an offline/local match
 	/// (tutorial, range). Gameplay packets from a server room are ignored.</summary>
 	public void BeginLocalSession()
