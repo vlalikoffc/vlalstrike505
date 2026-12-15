@@ -763,6 +763,17 @@ public class PlayerWeapons : MonoBehaviour
 	private static int shotLogIndex;
 
 	/// <summary>
+	/// Written right before the local SendMessage("Damage"):
+	/// - offline the line means the hit really was delivered to the target;
+	/// - with a live server room the line must not appear at all, because the
+	///   server owns weapons, damage and health.
+	/// </summary>
+	private void LogLocalDamage(PlayerWeaponData weapon, Transform target)
+	{
+		VlalLog.Info("[Shot] local damage #" + shotLogIndex + " weapon=" + weapon.ID + " target=" + (target == null ? "null" : target.name) + " dmg=" + weapon.BodyDamage);
+	}
+
+	/// <summary>
 	/// One line per pellet of the real shot chain: which weapon, whether the
 	/// camera gate let the hit through, what was hit, and whether a live server
 	/// owns the damage. When the gate fails the reason is spelled out, because
@@ -783,7 +794,9 @@ public class PlayerWeapons : MonoBehaviour
 			}
 		}
 		string line = "[Shot] fireData #" + shotLogIndex + " weapon=" + weapon.ID + " scope=" + isScope + " gate=" + gate + " rayPlayers=" + rayPlayers + " target=" + (target == null ? "null" : target.name) + " tag=" + tag + " authoritative=" + authoritative + " boxes=" + boxes + " camBox=" + (cameraBoxes > 0);
-		if (!gate)
+		// The gate only exists for a real hit: with no hit there is no point to
+		// send a back ray from, so "no camera box" would be a lie.
+		if (!gate && target != null)
 		{
 			line = line + " diag=" + GateDiagnostics(point, (float)weapon.Distance);
 		}
