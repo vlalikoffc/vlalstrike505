@@ -3,9 +3,15 @@ using ExitGames.Client.Photon;
 using Photon;
 using UnityEngine;
 
+/// <summary>
+/// Connect hub of 5.0.5, ported to the v8 transport (NetClient) the same way
+/// 3.7.0 does it: the UI talks to NetClient events, not to PUN callbacks.
+/// PUN-shaped pieces that other files still use (region prefs, RoomInfo rows)
+/// are kept as they are.
+/// </summary>
 public class mPhotonSettings : PunBehaviour
 {
-	public const string regionKey = "Region";
+	public const string regionKey = Region;
 
 	private string SelectMap;
 
@@ -15,13 +21,18 @@ public class mPhotonSettings : PunBehaviour
 
 	private static mPhotonSettings instance;
 
+	private bool wantServerPanel;
+
+	/// <summary>One map load per join: SJoinOk and a repeated Joined must not double it.</summary>
+	private int lastLoadedRoomId = -1;
+
 	private static bool RejectOnlineAction()
 	{
 		if (!AccountManager.IsOfflineProfile)
 		{
 			return false;
 		}
-		UIToast.Show("Online multiplayer is unavailable in this offline build.");
+		UIToast.Show(Online multiplayer is unavailable in this offline build.);
 		return true;
 	}
 
@@ -29,7 +40,7 @@ public class mPhotonSettings : PunBehaviour
 	{
 		get
 		{
-			return PlayerPrefs.HasKey("Region");
+			return PlayerPrefs.HasKey(Region);
 		}
 	}
 
@@ -39,13 +50,13 @@ public class mPhotonSettings : PunBehaviour
 		{
 			if (hasRegion)
 			{
-				return PlayerPrefs.GetString("Region");
+				return PlayerPrefs.GetString(Region);
 			}
-			return "Best";
+			return Best;
 		}
 		set
 		{
-			PlayerPrefs.SetString("Region", value);
+			PlayerPrefs.SetString(Region, value);
 		}
 	}
 
@@ -55,6 +66,87 @@ public class mPhotonSettings : PunBehaviour
 		PhotonClassesManager.Add(this);
 		PhotonNetwork.automaticallySyncScene = true;
 		PhotonNetwork.offlineMode = false;
+		NetClient client = NetClient.Ensure();
+		client.Ready += OnNetReady;
+		client.Joined += OnNetJoined;
+		client.Disconnected += OnNetDisconnected;
+		client.Denied += OnNetDenied;
+		NetPunBridge.Ensure();
+		// v8 has no cloud regions: the server is found by LAN broadcast or by
+		// the stored address, so the menu can open the list right away.
+		client.AutoConnect();
+	}
+
+	private void OnDestroy()
+	{
+		if (NetClient.Instance != null)
+		{
+			NetClient.Instance.Ready -= OnNetReady;
+			NetClient.Instance.Joined -= OnNetJoined;
+			NetClient.Instance.Disconnected -= OnNetDisconnected;
+			NetClient.Instance.Denied -= OnNetDenied;
+		}
+		if (instance == this)
+		{
+			instance = null;
+		}
+	}
+
+	private void OnNetReady()
+	{
+		NetClient client = NetClient.Instance;
+		if (client == null)
+		{
+			return;
+		}
+		VlalLog.Info(ready account= + client.AccountId +  name=" + client.AccountName + " v= + client.ServerVersion);
+		if (string.IsNullOrEmpty(client.AccountName) && AccountManager.instance != null &&
+			!string.IsNullOrEmpty(AccountManager.instance.Data.AccountName))
+		{
+			// CSetName: level, clan and skins are server-owned in v8 and come back in SProfile.
+			client.SetName(AccountManager.instance.Data.AccountName);
+		}
+		mVersionManager.UpdateRegion();
+		mFriendsManager.Init();
+		if (wantServerPanel)
+		{
+			wantServerPanel = false;
+			mPopUp.HideAll(Server);
+			mPanelManager.ShowPanel(Server, true);
+		}
+		client.RequestRooms();
+	}
+
+	private void OnNetDisconnected()
+	{
+		wantServerPanel = false;
+		mPopUp.HideAll(Menu);
+	}
+
+	private void OnNetDenied(string reason)
+	{
+		NetClient client = NetClient.Instance;
+		byte code = (client == null) ? (byte)0 : client.LastDenyCode;
+		VlalLog.Info(join denied code= + code +  reason= + reason);
+		if (queueRoom != null)
+		{
+			RoomInfo retry = queueRoom;
+			TimerManager.In(1f, delegate
+			{
+				if (queueRoom != null)
+				{
+					OnJoinServer(retry);
+				}
+			});
+			return;
+		}
+		mPopUp.HideAll(ServerList, false);
+		if (!string.IsNullOrEmpty(reason))
+		{
+			UIToast.Show(reason);
+			return;
+		}
+		UIToast.Show(Localization.Get(The server is full));
 	}
 
 	[SkipRename]
@@ -66,30 +158,20 @@ public class mPhotonSettings : PunBehaviour
 		}
 		if (!AccountManager.isConnect)
 		{
-			UIToast.Show(Localization.Get("Connection account"));
+			UIToast.Show(Localization.Get(Connection account));
 			return;
 		}
-		if (PhotonNetwork.connected && !newRegion)
+		NetClient client = NetClient.Ensure();
+		if (client.IsReady)
 		{
-			mPanelManager.ShowPanel("Server", true);
+			mPopUp.HideAll(Server);
+			mPanelManager.ShowPanel(Server, true);
+			client.RequestRooms();
 			return;
 		}
-		if (PhotonNetwork.connected)
-		{
-			PhotonNetwork.Disconnect();
-		}
-		mPopUp.ShowText(Localization.Get("Connecting") + "...");
-		string bundleVersion = VersionManager.bundleVersion;
-		string appID = Utils.XOR(GameSettings.instance.PhotonID);
-		if (hasRegion)
-		{
-			CloudRegionCode cloudRegionCode = Region.Parse(region);
-			PhotonNetwork.ConnectToRegion(cloudRegionCode, bundleVersion, appID);
-		}
-		else
-		{
-			PhotonNetwork.ConnectToBestCloudServer(bundleVersion, appID);
-		}
+		wantServerPanel = true;
+		mPopUp.ShowText(Localization.Get(Connecting) + ...);
+		client.ConnectNow();
 		newRegion = false;
 	}
 
@@ -101,37 +183,11 @@ public class mPhotonSettings : PunBehaviour
 			mPhotonSettings.region = region;
 			newRegion = true;
 			mVersionManager.UpdateRegion();
-			if (PhotonNetwork.connected)
+			if (NetClient.Instance != null && NetClient.Instance.IsReady)
 			{
-				PhotonNetwork.Disconnect();
+				NetClient.Instance.LeaveRoom();
 			}
 		}
-	}
-
-	public override void OnConnectedToPhoton()
-	{
-		mVersionManager.UpdateRegion();
-		PhotonNetwork.playerName = AccountManager.instance.Data.AccountName;
-		PhotonNetwork.player.SetLevel(AccountManager.GetLevel());
-		PhotonNetwork.player.SetClan(AccountManager.GetClan());
-		PhotonNetwork.AuthValues = new AuthenticationValues(PhotonNetwork.playerName);
-		mFriendsManager.Init();
-		mPopUp.HideAll("Server");
-	}
-
-	public override void OnDisconnectedFromPhoton()
-	{
-		mPopUp.HideAll("Menu");
-	}
-
-	public override void OnFailedToConnectToPhoton(DisconnectCause cause)
-	{
-		UIToast.Show("Failed: " + cause);
-	}
-
-	public override void OnConnectionFail(DisconnectCause cause)
-	{
-		UIToast.Show("Fail: " + cause);
 	}
 
 	public static void OnCreateServer()
@@ -142,49 +198,31 @@ public class mPhotonSettings : PunBehaviour
 		}
 		if (!AccountManager.isConnect)
 		{
-			UIToast.Show(Localization.Get("Connection account"));
+			UIToast.Show(Localization.Get(Connection account));
 			return;
 		}
-		mPopUp.ShowText(Localization.Get("Creating Server") + "...");
-		PhotonNetwork.player.SetPlayerID(AccountManager.PlayerID);
-		PhotonNetwork.player.ClearProperties();
+		NetClient client = NetClient.Instance;
+		if (client == null || !client.IsReady)
+		{
+			UIToast.Show(Localization.Get(Connecting) + ...);
+			return;
+		}
+		if (string.IsNullOrEmpty(client.AccountName))
+		{
+			UIToast.Show(Localization.Get(Connection account));
+			return;
+		}
+		mPopUp.ShowText(Localization.Get(Creating Server) + ...);
 		GameMode gameMode = mCreateServer.GetGameMode();
 		string serverName = mCreateServer.GetServerName();
 		int maxPlayers = mCreateServer.GetMaxPlayers();
-		maxPlayers = ((!(mCreateServer.GetMap() == "50Traps")) ? Mathf.Clamp(maxPlayers, 4, 12) : Mathf.Clamp(maxPlayers, 4, 32));
+		maxPlayers = ((!(mCreateServer.GetMap() == 50Traps)) ? Mathf.Clamp(maxPlayers, 4, 12) : Mathf.Clamp(maxPlayers, 4, 32));
 		string password = mCreateServer.GetPassword();
-		instance.SelectMap = mCreateServer.GetMap();
-		Hashtable hashtable = PhotonNetwork.room.CreateRoomHashtable(password, gameMode);
-		if (gameMode == GameMode.Only)
-		{
-			hashtable[PhotonCustomValue.onlyWeaponKey] = (byte)mServerSettings.GetOnlyWeapon();
-		}
-		RoomOptions roomOptions = new RoomOptions();
-		roomOptions.MaxPlayers = (byte)maxPlayers;
-		roomOptions.IsOpen = true;
-		roomOptions.IsVisible = true;
-		roomOptions.CustomRoomProperties = hashtable;
-		if (gameMode == GameMode.Only)
-		{
-			roomOptions.CustomRoomPropertiesForLobby = new string[4]
-			{
-				PhotonCustomValue.sceneNameKey,
-				PhotonCustomValue.passwordKey,
-				PhotonCustomValue.gameModeKey,
-				PhotonCustomValue.onlyWeaponKey
-			};
-		}
-		else
-		{
-			roomOptions.CustomRoomPropertiesForLobby = new string[3]
-			{
-				PhotonCustomValue.sceneNameKey,
-				PhotonCustomValue.passwordKey,
-				PhotonCustomValue.gameModeKey
-			};
-		}
-		PhotonNetwork.CreateRoom(serverName, roomOptions, null);
-		AppMetrica.Instance.ReportEvent("Create Server", gameMode.ToString(), instance.SelectMap);
+		string map = mCreateServer.GetMap();
+		client.EndLocalSession();
+		client.CreateRoom(serverName, password, (byte)gameMode, map, (byte)maxPlayers,
+			(gameMode == GameMode.Only) ? mServerSettings.GetOnlyWeapon() : 0);
+		AppMetrica.Instance.ReportEvent(Create Server, gameMode.ToString(), map);
 	}
 
 	public static void OnQueueServer(RoomInfo room)
@@ -194,12 +232,12 @@ public class mPhotonSettings : PunBehaviour
 			return;
 		}
 		instance.queueRoom = room;
-		mPopUp.ShowPopup(Localization.Get("Please wait") + "...", Localization.Get("Queue"), Localization.Get("Exit"), () =>
+		mPopUp.ShowPopup(Localization.Get(Please wait) + ..., Localization.Get(Queue), Localization.Get(Exit), delegate
 		{
 			instance.queueRoom = null;
-			mPopUp.HideAll("ServerList", false);
+			mPopUp.HideAll(ServerList, false);
 		});
-		PhotonNetwork.JoinRoom(room.Name);
+		OnJoinServer(room);
 	}
 
 	public static void OnJoinChat(string chatName)
@@ -208,27 +246,24 @@ public class mPhotonSettings : PunBehaviour
 		{
 			return;
 		}
-		mPopUp.ShowText(Localization.Get("Please wait") + "...");
-		RoomOptions roomOptions = new RoomOptions();
-		roomOptions.MaxPlayers = 0;
-		roomOptions.IsOpen = true;
-		roomOptions.IsVisible = false;
-		PhotonNetwork.JoinOrCreateRoom(chatName, roomOptions, null);
+		// v8 has no private rooms: chat rides on CChat inside the current room.
+		mPopUp.HideAll(ChatWindow, false);
+		VlalLog.Info(join chat " + chatName + ": chat is in-room in v8, no separate room is created);
 	}
 
 	[SkipRename]
 	public void OnCreateServerOffline(string scene)
 	{
 		AccountManager.EnsureOfflineProfile();
-		if (PhotonNetwork.connected)
-		{
-			PhotonNetwork.Disconnect();
-		}
 		SelectMap = scene;
-		PhotonNetwork.playerName = AccountManager.OfflineNickname;
-		PhotonNetwork.player.SetPlayerID(AccountManager.PlayerID);
-		PhotonNetwork.offlineMode = true;
-		PhotonNetwork.CreateRoom(scene);
+		if (NetClient.Instance != null)
+		{
+			NetClient.Instance.LeaveRoom();
+			NetClient.Instance.BeginLocalSession();
+		}
+		PlayerRoundManager.Clear();
+		PlayerRoundManager.SetMode(GameMode.TeamDeathmatch);
+		LevelManager.LoadLevel(scene);
 	}
 
 	public static void OnJoinServer(RoomInfo room)
@@ -239,68 +274,77 @@ public class mPhotonSettings : PunBehaviour
 		}
 		if (!AccountManager.isConnect)
 		{
-			UIToast.Show(Localization.Get("Connection account"));
+			UIToast.Show(Localization.Get(Connection account));
+			return;
+		}
+		NetClient client = NetClient.Instance;
+		if (client == null || !client.IsReady)
+		{
+			UIToast.Show(Localization.Get(Connecting) + ...);
+			return;
+		}
+		if (string.IsNullOrEmpty(client.AccountName))
+		{
+			UIToast.Show(Localization.Get(Connection account));
+			return;
+		}
+		if (room == null)
+		{
+			return;
+		}
+		object idValue;
+		if (room.customProperties == null || !room.customProperties.TryGetValue(roomId, out idValue))
+		{
+			UIToast.Show(Localization.Get(The server with the selected data was not found. You want to create your own server?));
 			return;
 		}
 		if (instance.queueRoom == null)
 		{
-			mPopUp.ShowText(Localization.Get("Connecting") + "...");
-			AppMetrica.Instance.ReportEvent("Join Server", room.GetGameMode().ToString(), room.GetSceneName());
+			mPopUp.ShowText(Localization.Get(Connecting) + ...);
+			AppMetrica.Instance.ReportEvent(Join Server, room.GetGameMode().ToString(), room.GetSceneName());
 		}
-		PhotonNetwork.player.SetPlayerID(AccountManager.PlayerID);
-		PhotonNetwork.player.ClearProperties();
+		client.EndLocalSession();
 		instance.SelectMap = room.GetSceneName();
-		PhotonNetwork.JoinRoom(room.Name);
+		client.JoinRoom((int)idValue, string.Empty);
 	}
 
-	public override void OnJoinedRoom()
+	/// <summary>
+	/// SJoinOk landed: the server owns the map (RoomMap), so that is what gets
+	/// loaded, not the row the player clicked. Offline sessions load the scene
+	/// straight away because no SJoinOk will arrive.
+	/// </summary>
+	private void OnNetJoined()
 	{
-		PlayerRoundManager.Clear();
-		PlayerRoundManager.SetMode(PhotonNetwork.room.GetGameMode());
-		mPopUp.ShowText(Localization.Get("Loading") + "...");
-		if (PhotonNetwork.offlineMode)
+		NetClient client = NetClient.Instance;
+		if (client == null)
 		{
-			LevelManager.LoadLevel(SelectMap);
 			return;
 		}
-		PhotonNetwork.isMessageQueueRunning = false;
-		PhotonNetwork.LoadLevel(SelectMap);
-	}
-
-	public override void OnPhotonJoinRoomFailed(object[] codeAndMsg)
-	{
-		if (queueRoom != null)
+		if (client.LocalSession)
 		{
-			TimerManager.In(1f, () =>
+			if (lastLoadedRoomId == -1 && !string.IsNullOrEmpty(SelectMap))
 			{
-				if (queueRoom != null)
-				{
-					OnJoinServer(queueRoom);
-				}
-			});
+				lastLoadedRoomId = -1;
+				mPopUp.ShowText(Localization.Get(Loading) + ...);
+				LevelManager.LoadLevel(SelectMap);
+			}
 			return;
 		}
-		short num = (short)codeAndMsg[0];
-		string text = (string)codeAndMsg[1];
-		mPopUp.HideAll("ServerList", false);
-		if (text == "Game full")
+		if (lastLoadedRoomId == client.RoomId)
 		{
-			UIToast.Show(Localization.Get("The server is full"));
 			return;
 		}
-		UIToast.Show("Error Code: " + num + " Message: " + text);
-	}
-
-	public override void OnPhotonCreateRoomFailed(object[] codeAndMsg)
-	{
-		short num = (short)codeAndMsg[0];
-		string text = (string)codeAndMsg[1];
-		mPopUp.HideAll("CreateServer");
-		if (num == 32766)
+		if (string.IsNullOrEmpty(client.RoomMap))
 		{
-			UIToast.Show(Localization.Get("Server with this name already exists"));
+			VlalLog.Info(joined room  + client.RoomId +  without a map name, staying in the menu);
 			return;
 		}
-		UIToast.Show("Error Code: " + num + " Message: " + text);
+		lastLoadedRoomId = client.RoomId;
+		SelectMap = client.RoomMap;
+		PlayerRoundManager.Clear();
+		PlayerRoundManager.SetMode((GameMode)client.RoomMode);
+		mPopUp.ShowText(Localization.Get(Loading) + ...);
+		PhotonNetwork.isMessageQueueRunning = false;
+		LevelManager.LoadLevel(client.RoomMap);
 	}
 }

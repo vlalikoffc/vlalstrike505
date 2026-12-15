@@ -88,7 +88,14 @@ public class GameManager : PunBehaviour
 		}
 		TimerManager.In((int)nValue.int5, -(int)nValue.int1, (int)nValue.int5, UpdatePing);
 		TimerManager.In((int)nValue.int10, -(int)nValue.int1, (int)nValue.int10, SendTime);
-		Controller = PhotonNetwork.Instantiate("Player/ControllerManager", Vector3.zero, Quaternion.identity, 0).GetComponent<ControllerManager>();
+		GameObject controllerObject = PhotonNetwork.Instantiate("Player/ControllerManager", Vector3.zero, Quaternion.identity, 0);
+		if (controllerObject == null)
+		{
+			Debug.LogError("[GameManager] Player/ControllerManager did not spawn, back to the menu");
+			LevelManager.LoadLevel("Menu");
+			return;
+		}
+		Controller = controllerObject.GetComponent<ControllerManager>();
 		PlayerInput.instance = Controller.PlayerInput;
 		TimerManager.In(nValue.float1, () =>
 		{
@@ -120,10 +127,10 @@ public class GameManager : PunBehaviour
 							PhotonNetwork.LeaveRoom();
 						}
 					}
-					else if (Utils.XOR(PhotonNetwork.masterClient.GetPlayerID(), true) != "ecslHZQh0NwPcMFBEqZ90scD" && Utils.XOR(PhotonNetwork.masterClient.GetPlayerID(), true) != "Y783B+c3sqN/fbkpCMYcwM9vmaqXiw==")
-					{
-						PhotonNetwork.LeaveRoom();
-					}
+					// Protocol v8 has no master client: the server creates the room, owns the
+					// slot limit and refuses a bad join with SJoinDeny. The PUN check that the
+					// room was opened by one of two accounts cannot be ported, PhotonNetwork
+					// .masterClient is null here on purpose, so it is not evaluated at all.
 				}
 				if (string.IsNullOrEmpty(AccountManager.instance.Data.AccountName) || PhotonNetwork.player.NickName != AccountManager.instance.Data.AccountName)
 				{

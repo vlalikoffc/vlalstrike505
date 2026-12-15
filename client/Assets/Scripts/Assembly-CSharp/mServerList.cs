@@ -63,6 +63,39 @@ public class mServerList : MonoBehaviour
 
 	private void Start()
 	{
+	/// <summary>
+	/// The browser asks the server for the list (CRoomList, SRoomList 102) and
+	/// then follows the push: every new list rebuilds the rows instead of the
+	/// old poll of PhotonNetwork.GetRoomList, which nobody refreshed.
+	/// </summary>
+	private void OnEnable()
+	{
+		NetClient client = NetClient.Instance;
+		if (client == null)
+		{
+			return;
+		}
+		client.RoomsUpdated += OnRoomsUpdated;
+		client.RequestRooms();
+	}
+
+	private void OnDisable()
+	{
+		if (NetClient.Instance != null)
+		{
+			NetClient.Instance.RoomsUpdated -= OnRoomsUpdated;
+		}
+	}
+
+	private void OnRoomsUpdated()
+	{
+		if (base.gameObject.activeInHierarchy && !isCreatingServerList)
+		{
+			ServerListParent.GetComponent<UIScrollView>().ResetPosition();
+			StartCoroutine(CreateServerList(true));
+		}
+	}
+
 		showFullServers = PlayerPrefs.GetInt("showFullServers", 1) == 1;
 		showPasswordServers = PlayerPrefs.GetInt("showPasswordServers", 1) == 1;
 		sortServers = PlayerPrefs.GetInt("sortServers") == 1;
@@ -104,7 +137,7 @@ public class mServerList : MonoBehaviour
 		MaxServersTotal = 0;
 		if (updateRoomList)
 		{
-			RoomList = PhotonNetwork.GetRoomList();
+			RoomList = NetRoomRows.BuildFrom(NetClient.Instance);
 		}
 		RoomInfo[] roomList = GetRooms();
 		int count = -1;
@@ -307,8 +340,10 @@ public class mServerList : MonoBehaviour
 
 	private void UpdateServerInfo()
 	{
+		NetClient client = NetClient.Instance;
+		int ping = (client == null) ? 0 : client.PingMs;
 		string empty = string.Empty;
-		empty = ((MaxPlayers != MaxPlayersTotal) ? (Localization.Get("Players") + ": " + MaxPlayers + " (" + MaxPlayersTotal + ") \n" + Localization.Get("Servers") + ": " + MaxServers + " (" + MaxServersTotal + ") \n" + Localization.Get("Ping") + ": " + PhotonNetwork.GetPing()) : (Localization.Get("Players") + ": " + MaxPlayers + "\n" + Localization.Get("Servers") + ": " + MaxServers + "\n" + Localization.Get("Ping") + ": " + PhotonNetwork.GetPing()));
+		empty = ((MaxPlayers != MaxPlayersTotal) ? (Localization.Get("Players") + ": " + MaxPlayers + " (" + MaxPlayersTotal + ") \n" + Localization.Get("Servers") + ": " + MaxServers + " (" + MaxServersTotal + ") \n" + Localization.Get("Ping") + ": " + ping) : (Localization.Get("Players") + ": " + MaxPlayers + "\n" + Localization.Get("Servers") + ": " + MaxServers + "\n" + Localization.Get("Ping") + ": " + ping));
 		ServerInfoLabel.text = empty;
 	}
 

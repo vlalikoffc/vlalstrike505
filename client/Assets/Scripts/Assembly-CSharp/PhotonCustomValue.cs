@@ -324,4 +324,36 @@ internal static class PhotonCustomValue
 		}
 		return false;
 	}
+	/// <summary>
+	/// Properties of one SPlayers row, in the keys this file reads. v8 keeps
+	/// team, kills, deaths, level, clan and the account id in the roster row;
+	/// PUN kept them in the actor property table, so the facade copies them here
+	/// instead of every UI asking NetClient itself.
+	/// </summary>
+	public static Hashtable NetRowProperties(byte team, bool alive, int kills, int deaths, int level, string clan, string accountId)
+	{
+		Hashtable hashtable = new Hashtable(8);
+		hashtable[teamKey] = team;
+		hashtable[levelKey] = (byte)Clamp(level);
+		hashtable[clanKey] = clan ?? string.Empty;
+		hashtable[killsKey] = (byte)Clamp(kills);
+		hashtable[deathsKey] = (byte)Clamp(deaths);
+		hashtable[deadKey] = !alive;
+		hashtable[playerIDKey] = accountId ?? string.Empty;
+		return hashtable;
+	}
+
+	private static int Clamp(int value)
+	{
+		if (value < 0)
+		{
+			return 0;
+		}
+		if (value > 255)
+		{
+			return 255;
+		}
+		return value;
+	}
+
 }

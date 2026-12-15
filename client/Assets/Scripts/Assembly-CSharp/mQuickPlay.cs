@@ -151,7 +151,7 @@ public class mQuickPlay : MonoBehaviour
 
 	private void SelectServer(string mode, string map, int maxPlayers)
 	{
-		RoomInfo[] roomList = PhotonNetwork.GetRoomList();
+		RoomInfo[] roomList = NetRoomRows.BuildFrom(NetClient.Instance);
 		List<RoomInfo> list = new List<RoomInfo>();
 		for (int i = 0; i < roomList.Length; i++)
 		{

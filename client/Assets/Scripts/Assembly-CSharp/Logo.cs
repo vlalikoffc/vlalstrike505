@@ -242,18 +242,17 @@ public class Logo : PunBehaviour
 		}
 	}
 
+	/// <summary>
+	/// Offline tutorial, ported like 3.7.0: a local NetClient session (there is
+	/// no room on any server, so no SJoinOk ever arrives) and the scene is
+	/// loaded straight away instead of waiting for a PUN OnJoinedRoom.
+	/// </summary>
 	private void LoadTutorial()
 	{
 		AccountManager.EnsureOfflineProfile();
 		PhotonClassesManager.Add(this);
-		PhotonNetwork.playerName = AccountManager.OfflineNickname;
-		PhotonNetwork.player.SetPlayerID(AccountManager.PlayerID);
+		NetClient.Ensure().BeginLocalSession();
 		PhotonNetwork.offlineMode = true;
-		PhotonNetwork.CreateRoom(Utils.XOR("W+QIOqILgYM="));
-	}
-
-	public override void OnJoinedRoom()
-	{
 		LevelManager.LoadLevel(Utils.XOR("YvAVO4QXlIA9LJl9"));
 	}
 }

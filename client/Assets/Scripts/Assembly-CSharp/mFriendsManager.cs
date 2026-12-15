@@ -142,7 +142,7 @@ public class mFriendsManager : PunBehaviour
 
 	private RoomInfo GetRoom(string name)
 	{
-		RoomInfo[] roomList = PhotonNetwork.GetRoomList();
+		RoomInfo[] roomList = NetRoomRows.BuildFrom(NetClient.Instance);
 		for (int i = 0; i < roomList.Length; i++)
 		{
 			if (roomList[i].Name == name)

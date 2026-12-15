@@ -27,49 +27,77 @@ public class UISelectTeam : MonoBehaviour
 
 	public static void OnStart()
 	{
-		UIPanelManager.ShowPanel("SelectTeam");
+		UIPanelManager.ShowPanel(SelectTeam);
 		instance.UpdateList();
 		instance.Timer = TimerManager.In(0.1f, -1, 0.1f, instance.UpdateList);
 	}
 
+	/// <summary>
+	/// Team lists come straight from the v8 roster (SPlayers 114) like in 3.7.0,
+	/// not from PhotonNetwork.otherPlayers: the roster row is the number the
+	/// server counts when it accepts or refuses a team.
+	/// </summary>
 	private void UpdateList()
 	{
-		PhotonPlayer[] otherPlayers = PhotonNetwork.otherPlayers;
+		NetClient client = NetClient.Instance;
+		if (client == null)
+		{
+			return;
+		}
 		redPlayersCount = 0;
 		bluePlayersCount = 0;
-		StringBuilder stringBuilder = new StringBuilder();
-		StringBuilder stringBuilder2 = new StringBuilder();
-		for (int i = 0; i < otherPlayers.Length; i++)
+		StringBuilder red = new StringBuilder();
+		StringBuilder blue = new StringBuilder();
+		for (int i = 0; i < client.Players.Count; i++)
 		{
-			if (otherPlayers[i].GetTeam() == Team.Blue)
+			NetClient.PlayerInfo info = client.Players[i];
+			if (info.Id == client.PlayerId)
 			{
-				stringBuilder2.AppendLine(otherPlayers[i].NickName);
+				continue;
+			}
+			if (info.Team == (byte)Team.Blue)
+			{
+				blue.AppendLine(info.Name);
 				bluePlayersCount++;
 			}
-			else if (otherPlayers[i].GetTeam() == Team.Red)
+			else if (info.Team == (byte)Team.Red)
 			{
-				stringBuilder.AppendLine(otherPlayers[i].NickName);
+				red.AppendLine(info.Name);
 				redPlayersCount++;
 			}
 		}
-		BluePlayersLabel.text = stringBuilder2.ToString();
-		RedPlayersLabel.text = stringBuilder.ToString();
-		BlueCountLabel.text = bluePlayersCount + "/" + PhotonNetwork.room.MaxPlayers / 2;
-		RedCountLabel.text = redPlayersCount + "/" + PhotonNetwork.room.MaxPlayers / 2;
+		int maxPlayers = MaxPlayers(client);
+		BluePlayersLabel.text = blue.ToString();
+		RedPlayersLabel.text = red.ToString();
+		BlueCountLabel.text = bluePlayersCount + / + maxPlayers / 2;
+		RedCountLabel.text = redPlayersCount + / + maxPlayers / 2;
 	}
 
 	[SkipRename]
 	public void SelectTeam(int team)
 	{
-		if (HasConnectTeam((Team)team))
+		if (!HasConnectTeam((Team)team))
 		{
+			return;
+		}
+		NetClient client = NetClient.Instance;
+		if (client != null && client.IsReady)
+		{
+			// CTeam: the server decides the final team and answers with SPlayers
+			// (and a respawn). The local side applies the same choice right away
+			// so the HUD and friendly-fire checks are not stale for a round trip.
+			client.SendTeam((byte)team);
 			GameManager.OnSelectTeam((Team)team);
 			TimerManager.Cancel(Timer);
+			return;
 		}
+		GameManager.OnSelectTeam((Team)team);
+		TimerManager.Cancel(Timer);
 	}
 
 	private bool HasConnectTeam(Team team)
 	{
+		int maxPlayers = MaxPlayers(NetClient.Instance);
 		switch (team)
 		{
 		case Team.Blue:
@@ -77,7 +105,7 @@ public class UISelectTeam : MonoBehaviour
 			{
 				return false;
 			}
-			if (PhotonNetwork.room.MaxPlayers / 2 == bluePlayersCount)
+			if (maxPlayers / 2 == bluePlayersCount)
 			{
 				return false;
 			}
@@ -87,7 +115,7 @@ public class UISelectTeam : MonoBehaviour
 			{
 				return false;
 			}
-			if (PhotonNetwork.room.MaxPlayers / 2 == redPlayersCount)
+			if (maxPlayers / 2 == redPlayersCount)
 			{
 				return false;
 			}
@@ -95,5 +123,19 @@ public class UISelectTeam : MonoBehaviour
 		default:
 			return false;
 		}
+	}
+
+	/// <summary>Room slots: the v8 room row first, PUN room as the offline fallback.</summary>
+	private static int MaxPlayers(NetClient client)
+	{
+		if (client != null && client.RoomMaxPlayers > 0)
+		{
+			return client.RoomMaxPlayers;
+		}
+		if (PhotonNetwork.room != null && PhotonNetwork.room.MaxPlayers > 0)
+		{
+			return PhotonNetwork.room.MaxPlayers;
+		}
+		return 12;
 	}
 }

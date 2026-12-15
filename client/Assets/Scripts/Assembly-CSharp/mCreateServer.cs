@@ -82,7 +82,7 @@ public class mCreateServer : MonoBehaviour
 			ServerName.value = "Room " + UnityEngine.Random.Range(0, 99999);
 		}
 		ServerName.value = NGUIText.StripSymbols(ServerName.value);
-		RoomInfo[] roomList = PhotonNetwork.GetRoomList();
+		RoomInfo[] roomList = NetRoomRows.BuildFrom(NetClient.Instance);
 		for (int i = 0; i < roomList.Length; i++)
 		{
 			if (roomList[i].Name == ServerName.value)

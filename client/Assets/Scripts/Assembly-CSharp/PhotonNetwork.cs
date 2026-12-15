@@ -166,7 +166,7 @@ public static class PhotonNetwork
 			{
 				return null;
 			}
-			return new PhotonPlayer(true, net.PlayerId, LocalName(net));
+			return Row(net, net.PlayerId, LocalName(net), null);
 		}
 	}
 
@@ -189,7 +189,7 @@ public static class PhotonNetwork
 			for (int i = 0; i < rows.Count; i++)
 			{
 				NetClient.PlayerInfo row = rows[i];
-				list[i] = new PhotonPlayer(row.Id == net.PlayerId, row.Id, row.Name);
+			list[i] = Row(net, row);
 			}
 			return list;
 		}
@@ -286,6 +286,44 @@ public static class PhotonNetwork
 		return net.AccountName;
 	}
 
+
+	/// <summary>
+	/// PUN-shaped row for one roster entry, with the numbers the game reads
+	/// through the PhotonCustomValue extensions (team, kills, deaths, level,
+	/// clan, account id). The local row also carries AccountManager.PlayerID:
+	/// GameManager validates it after the spawn and would leave the room with
+	/// an empty id.
+	/// </summary>
+	private static PhotonPlayer Row(NetClient net, NetClient.PlayerInfo row)
+	{
+		bool isLocal = net != null && row.Id == net.PlayerId;
+		string account = isLocal ? AccountManager.PlayerID : string.Empty;
+		return Row(net, row.Id, row.Name, row, row.Team, row.Alive, row.Kills, row.Deaths, row.Level, row.Clan, account);
+	}
+
+	private static PhotonPlayer Row(NetClient net, ushort id, string name, NetClient.PlayerInfo row)
+	{
+		bool isLocal = net != null && id == net.PlayerId;
+		string account = isLocal ? AccountManager.PlayerID : string.Empty;
+		if (row == null)
+		{
+			return Row(net, id, name, null, 0, false, 0, 0, 0, string.Empty, account);
+		}
+		return Row(net, id, name, row, row.Team, row.Alive, row.Kills, row.Deaths, row.Level, row.Clan, account);
+	}
+
+	private static PhotonPlayer Row(NetClient net, ushort id, string name, NetClient.PlayerInfo row, byte team, bool alive, int kills, int deaths, int level, string clan, string accountId)
+	{
+		bool isLocal = net != null && id == net.PlayerId;
+		PhotonPlayer player = new PhotonPlayer(isLocal, id, name ?? string.Empty);
+		Hashtable props = PhotonCustomValue.NetRowProperties(team, alive, kills, deaths, level, clan, accountId);
+		foreach (object key in props.Keys)
+		{
+			player.CustomProperties[key] = props[key];
+		}
+		return player;
+	}
+
 	/// <summary>PUN lobby friends; the social layer is a later phase, so the list is empty for now.</summary>
 	public static List<FriendInfo> Friends { get; internal set; }
 
@@ -328,7 +366,16 @@ public static class PhotonNetwork
 			Room built = new Room(name, options);
 			string map = string.IsNullOrEmpty(net.RoomMap) ? m_localMap : net.RoomMap;
 			int players = (net.Players == null) ? 0 : net.Players.Count;
-			Hashtable cache = RoomProperties((byte)Mathf.Clamp(players, 0, 255), options.MaxPlayers, map, net.RoomMode, net.OnlyWeaponId, false);
+			NetClient.NetRoom self = default(NetClient.NetRoom);
+			self.Id = net.RoomId;
+			self.Name = name;
+			self.Mode = net.RoomMode;
+			self.Map = map;
+			self.Players = (byte)Mathf.Clamp(players, 0, 255);
+			self.Max = options.MaxPlayers;
+			self.State = net.RoomState;
+			self.OnlyWeaponId = net.OnlyWeaponId;
+			Hashtable cache = NetRoomRows.Properties(self);
 			cache[PhotonCustomValue.roundStateKey] = net.RoomState;
 			built.InternalCacheProperties(cache);
 			WarnOnce("room.IsOpen/IsVisible", "protocol v8 has no open/visible flags, defaulted to true");
@@ -636,9 +683,10 @@ public static class PhotonNetwork
 		for (int i = 0; i < net.Rooms.Length; i++)
 		{
 			NetClient.NetRoom row = net.Rooms[i];
-			string name = RoomName(row);
-			Hashtable props = RoomProperties(row.Players, row.Max, row.Map, row.Mode, row.OnlyWeaponId, row.HasPassword);
-			list[i] = new RoomInfo(name, props);
+			string name = NetRoomRows.Name(row);
+			// One row builder for the facade and the browser (NetRoomRows.cs):
+			// keys 255/252/253/254, the game keys and "roomId".
+			list[i] = new RoomInfo(name, NetRoomRows.Properties(row));
 			if (!RoomIds.ContainsKey(name))
 			{
 				RoomIds[name] = row.Id;
@@ -651,32 +699,6 @@ public static class PhotonNetwork
 		return list;
 	}
 
-	/// <summary>Display name of a room row; the id keeps nameless rooms apart.</summary>
-	private static string RoomName(NetClient.NetRoom row)
-	{
-		return string.IsNullOrEmpty(row.Name) ? "room-" + row.Id : row.Name;
-	}
-
-	/// <summary>
-	/// Room properties in PUN shape: 255 max players, 252 player count,
-	/// 253/254 open/visible, plus the game's own string keys.
-	/// </summary>
-	private static Hashtable RoomProperties(byte players, byte maxPlayers, string map, byte mode, ushort onlyWeaponId, bool hasPassword)
-	{
-		Hashtable props = new Hashtable(8);
-		props[(byte)255] = maxPlayers;
-		props[(byte)252] = players;
-		props[(byte)253] = true;
-		props[(byte)254] = true;
-		props[PhotonCustomValue.sceneNameKey] = map ?? string.Empty;
-		props[PhotonCustomValue.gameModeKey] = mode;
-		props[PhotonCustomValue.onlyWeaponKey] = (byte)Mathf.Clamp(onlyWeaponId, 0, 255);
-		// The server never sends the password, so a protected room carries a
-		// marker: HasPassword() is true, the text is not the real password.
-		props[PhotonCustomValue.passwordKey] = hasPassword ? "***" : string.Empty;
-		return props;
-	}
-
 	/// <summary>Id of a room from the last SRoomList, -1 when it is gone.</summary>
 	private static int ResolveRoomId(NetClient net, string roomName)
 	{
@@ -685,9 +707,9 @@ public static class PhotonNetwork
 		{
 			for (int i = 0; i < net.Rooms.Length; i++)
 			{
-				if (!RoomIds.ContainsKey(RoomName(net.Rooms[i])))
+				if (!RoomIds.ContainsKey(NetRoomRows.Name(net.Rooms[i])))
 				{
-					RoomIds[RoomName(net.Rooms[i])] = net.Rooms[i].Id;
+					RoomIds[NetRoomRows.Name(net.Rooms[i])] = net.Rooms[i].Id;
 				}
 			}
 		}
