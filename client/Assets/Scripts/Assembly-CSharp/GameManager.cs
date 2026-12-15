@@ -62,6 +62,9 @@ public class GameManager : PunBehaviour
 	{
 		instance = this;
 		PhotonClassesManager.Add(this);
+		// Guarantees the v8 -> PUN callback bridge exists even when the game scene
+		// is entered without passing the menu (offline tutorial, direct launch).
+		NetPunBridge.Ensure();
 		if (!PhotonNetwork.offlineMode && !PhotonNetwork.inRoom)
 		{
 			LevelManager.LoadLevel("Menu");
@@ -132,7 +135,7 @@ public class GameManager : PunBehaviour
 					// room was opened by one of two accounts cannot be ported, PhotonNetwork
 					// .masterClient is null here on purpose, so it is not evaluated at all.
 				}
-				if (string.IsNullOrEmpty(AccountManager.instance.Data.AccountName) || PhotonNetwork.player.NickName != AccountManager.instance.Data.AccountName)
+				if (string.IsNullOrEmpty(AccountManager.instance.Data.AccountName) || !NameAccepted(AccountManager.instance.Data.AccountName))
 				{
 					PhotonNetwork.LeaveRoom();
 				}
@@ -193,6 +196,24 @@ public class GameManager : PunBehaviour
 			PlayerRoundManager.Show();
 		}
 		LevelManager.LoadLevel("Menu");
+	}
+
+
+	/// <summary>
+	/// True when the server already knows this account name. The name the
+	/// server accepted (SNamed -> NetClient.AccountName) is the honest source;
+	/// the PUN row is only a fallback so a lost roster row does not eject a
+	/// player right after the spawn.
+	/// </summary>
+	private static bool NameAccepted(string accountName)
+	{
+		NetClient client = NetClient.Instance;
+		if (client != null && !string.IsNullOrEmpty(client.AccountName))
+		{
+			return client.AccountName == accountName;
+		}
+		PhotonPlayer local = PhotonNetwork.player;
+		return local != null && local.NickName == accountName;
 	}
 
 	public static void OnSelectTeam(Team team)

@@ -229,6 +229,7 @@ public class mPhotonSettings : PunBehaviour
 		string password = mCreateServer.GetPassword();
 		string map = mCreateServer.GetMap();
 		client.EndLocalSession();
+		PhotonNetwork.offlineMode = false;
 		client.CreateRoom(serverName, password, (byte)gameMode, map, (byte)maxPlayers,
 			(gameMode == GameMode.Only) ? mServerSettings.GetOnlyWeapon() : 0);
 		AppMetrica.Instance.ReportEvent("Create Server", gameMode.ToString(), map);
@@ -270,6 +271,9 @@ public class mPhotonSettings : PunBehaviour
 			NetClient.Instance.LeaveRoom();
 			NetClient.Instance.BeginLocalSession();
 		}
+		// The flag is what GameManager checks to stay in the scene and skip the
+		// server-side room validation: a local session has no room on the server.
+		PhotonNetwork.offlineMode = true;
 		PlayerRoundManager.Clear();
 		PlayerRoundManager.SetMode(GameMode.TeamDeathmatch);
 		LevelManager.LoadLevel(scene);
@@ -313,6 +317,7 @@ public class mPhotonSettings : PunBehaviour
 			AppMetrica.Instance.ReportEvent("Join Server", room.GetGameMode().ToString(), room.GetSceneName());
 		}
 		client.EndLocalSession();
+		PhotonNetwork.offlineMode = false;
 		instance.SelectMap = room.GetSceneName();
 		// CJoinRoom by the id from SRoomList, not by name: two rooms can share a
 		// name and the row the player clicked is the id the server sent.
