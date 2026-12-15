@@ -24,6 +24,8 @@ internal static class Program
 
     private static int Main(string[] args)
     {
+        if (args.Contains("--live-shot")) return LiveShot.Run(args);
+
         if (args.Contains("--dump-weapons"))
         {
             WeaponUpgradeTests.Dump();
