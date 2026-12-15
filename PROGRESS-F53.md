@@ -48,7 +48,7 @@
 Новых серверных сообщений шагу 3 не требуется: карта приходит в `SJoinOk`
 (`RoomMap`/`RoomCategory`) и в `SMapChange`, спавн-точка — в `SJoinOk` (`Spawn`, `SpawnYaw`).
 
-## Шаг 2. План правок (точечно)
+## План правок (черновик, часть пунктов уточнена по ходу)
 
 1. `NetPunBridge.cs` (новый): подписка на события `NetClient` → `PhotonClassesManager.SendMessage`
    (`OnConnectedToPhoton`, `OnJoinedRoom`, `OnLeftRoom`, `OnDisconnectedFromPhoton`,
@@ -61,16 +61,68 @@
 6. `UIGameManager.cs`, `Logo.cs`: выход/офлайн через `NetClient`.
 7. `GameManager.cs`: null-guard `masterClient`, валидация комнаты через `NetClient`.
 
-## Шаг 3. Спавн и карта
+## Спавн и карта (как задумано)
 
 вход → `SJoinOk` (`NetClient.Joined`) → `LevelManager.LoadLevel(RoomMap)` →
 `GameManager.Start` → `PhotonNetwork.Instantiate("Player/ControllerManager")` (фасад F5.2,
 локальный префаб + view-id) → `PlayerInput.instance` → `NetPlayers.EnsureLocal` подхватывает
 контроллер и шлёт `CInput`. Камера/управление — существующие `PlayerInput`/`FPCamera`.
 
+## Шаг 2. Что переписано (сделано)
+
+Прежний план по NetPunBridge уточнён: логичнее не переписывать все ~50 колбэков,
+а один раз оживить их из событий NetClient. Итог по файлам:
+
+| файл | что стало |
+| --- | --- |
+| NetPunBridge.cs (новый) | единственное место, где события NetClient превращаются в PhotonClassesManager.SendMessage: OnConnectedToPhoton, OnJoinedRoom, OnLeftRoom, OnDisconnectedFromPhoton, OnPhotonJoinRoomFailed, OnPhotonPlayerConnected/Disconnected (диф ростера по Update), OnReceivedRoomListUpdate, OnPhotonCustomRoomPropertiesChanged для SMapChange. Ensure() создаётся из mPhotonSettings.Start и GameManager.Awake, живёт через DontDestroyOnLoad |
+| NetRoomRows.cs (новый) | единый билдер RoomInfo из NetClient.Rooms: ключи 255/252/253/254, sceneName, gameMode, onlyWeapon, password, плюс roomId — вход по id, а не по имени |
+| mPhotonSettings.cs | хаб: NetClient.Ensure() + AutoConnect() на старте, коннект/создание/вход/офлайн через NetClient; OnNetJoined грузит карту из SJoinOk (RoomMap), один раз на комнату; SJoinDeny показывает причину из LastDenyCode/Denied |
+| mServerList.cs | RoomsUpdated + RequestRooms() на OnEnable, строки из NetRoomRows.BuildFrom, пинг из NetClient.PingMs (не PhotonNetwork.GetPing()) |
+| mCreateServer.cs, mQuickPlay.cs | проверка занятости имени и подбор комнаты по NetClient.Rooms |
+| mFriendsManager.cs | Init() пустой: список друзей в v8 не приходит (PUN-лобби), ничего не выдумывается |
+| UISelectTeam.cs | счётчики и списки из NetClient.Players (PlayerInfo.Team), CTeam на сервер, слоты из RoomMaxPlayers |
+| PhotonNetwork.cs | строки playerList/player с настоящими свойствами (NetRowProperties), GetRoomList через NetRoomRows, gameVersion = версия провода |
+| PhotonCustomValue.cs | NetRowProperties(... int ping): пинг только у своего ряда (v8 меряет лишь свой линк) |
+| PhotonPlayer.cs | Find(int) ищет в PhotonNetwork.playerList, а не в networkingPeer |
+| Logo.cs | офлайн-туториал через BeginLocalSession() |
+| GameManager.cs | без masterClient (в v8 сервер владеет комнатой), NetPunBridge.Ensure(), NameAccepted() вместо PhotonPlayer.NickName, спавн с null-guard |
+| UIGameManager.cs | OnExitServer через NetClient.LeaveRoom() + EndLocalSession() |
+| NetPlayers.cs | ApplyServerSpawn() — позиция из SJoinOk (Spawn/SpawnYaw) применяется один раз на комнату |
+
+## Шаг 3. Спавн и карта (сделано)
+
+вход → CJoinRoom(id) → SJoinOk (NetClient.Joined) → mPhotonSettings.OnNetJoined →
+LevelManager.LoadLevel(RoomMap) → GameManager.Awake/Start (NetPunBridge.Ensure()) →
+PhotonNetwork.Instantiate(Player/ControllerManager) (фасад F5.2: локальный префаб + view-id) →
+PlayerInput → NetPlayers.EnsureLocal подхватывает контроллер, ApplyServerSpawn() ставит на
+точку из SJoinOk, дальше идёт обычный CInput/SSnapshot.
+
+## Шаг 4. Компиляция
+
+Unity 2021.3.45f2, batchmode, через flock -w 3600 /tmp/unity.lock:
+
+- первый прогон после правок — 148 ошибок в mPhotonSettings.cs (кавычки heredoc съелись при
+  записи файлов), файлы перезаписаны через /tmp/f53/q.py с " → chr(34);
+- build-check-20261215-142348.log — error CS = 0, scenes=72, unity exit=0;
+- build-check-20261215-142557.log — сломанный NetPlayers.ApplyServerSpawn (потерянная
+  сигнатура, CS0106), исправлено;
+- build-check-20261215-142632.log, -142858.log, -143037.log, -143202.log — error CS = 0,
+  scenes=72, unity exit=0.
+
 ## Статус
 
-- [x] шаг 1 — разведка (этот файл)
-- [ ] шаг 2 — переписать точки подключения
-- [ ] шаг 3 — спавн/карта
-- [ ] шаг 4 — компиляция
+- [x] шаг 1 — разведка
+- [x] шаг 2 — точки подключения переписаны на NetClient
+- [x] шаг 3 — спавн и загрузка карты по v8
+- [x] шаг 4 — компиляция чистая (error CS = 0)
+
+## Что не проверено (честно)
+
+- Рантайм: реальный вход на сервер, загрузка карты, спавн на точке, движение — не проверялись.
+  Проверка требует APK и живого сервера; в этой сессии игра не запускалась, error CS = 0 —
+  это только компиляция, не игра.
+- Пинг в таблице игроков: v8 меряет только свой линк (CPing/SPong), у остальных 0.
+- PhotonNetwork.Friends пуст: в v8 нет сообщений о друзьях, соцслой вне F5.3.
+- Ротация карт внутри комнаты (SMapChange) доводится как OnPhotonCustomRoomPropertiesChanged;
+  логика режимов, которая должна на него реагировать, в бою не проверялась.
