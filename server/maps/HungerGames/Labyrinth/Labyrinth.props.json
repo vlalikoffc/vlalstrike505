@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Labyrinth",
+  "category": "HungerGames/Labyrinth",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

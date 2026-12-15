@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "BoxRoad",
+  "category": "MiniGames/BoxRoad",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

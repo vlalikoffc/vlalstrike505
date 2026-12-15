@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Harder",
+  "category": "BunnyHop/Harder",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

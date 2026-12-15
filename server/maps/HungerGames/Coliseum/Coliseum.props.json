@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Coliseum",
+  "category": "HungerGames/Coliseum",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

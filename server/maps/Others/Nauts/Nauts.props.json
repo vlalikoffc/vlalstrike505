@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Nauts",
+  "category": "Others/Nauts",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

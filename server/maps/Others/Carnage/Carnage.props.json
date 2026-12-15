@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Carnage",
+  "category": "Others/Carnage",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

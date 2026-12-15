@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Range",
+  "category": "Others/Range",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

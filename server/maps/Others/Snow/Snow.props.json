@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Snow",
+  "category": "Others/Snow",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

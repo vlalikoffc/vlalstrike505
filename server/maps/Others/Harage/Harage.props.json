@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Harage",
+  "category": "Others/Harage",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

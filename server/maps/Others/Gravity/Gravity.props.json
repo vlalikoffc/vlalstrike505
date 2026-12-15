@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Gravity",
+  "category": "Others/Gravity",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

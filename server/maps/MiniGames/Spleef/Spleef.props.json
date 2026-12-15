@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Spleef",
+  "category": "MiniGames/Spleef",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

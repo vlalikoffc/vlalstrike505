@@ -256,7 +256,7 @@ internal static class ProtocolV8Tests
         try
         {
             using TestClient owner = Joined(port, server, "v8deny-owner");
-            owner.SendCreateRoom("DenyArena", "pw", GameMode.TeamDeathmatch, "Bust", 2, 0);
+            owner.SendCreateRoom("DenyArena", "pw", GameMode.TeamDeathmatch, "Dust", 2, 0);
             (int roomId, _) = ReadJoinOk(owner, "owner joins its own room");
 
             using TestClient guest = Helloed(port, server, "v8deny-guest");
@@ -318,7 +318,7 @@ internal static class ProtocolV8Tests
             Check.Eq(0, info.AvailableBytes, "SServerInfo body is fully consumed");
 
             client.SetName();
-            client.SendCreateRoom("TailArena", "", GameMode.TeamDeathmatch, "Bust", 8, 0);
+            client.SendCreateRoom("TailArena", "", GameMode.TeamDeathmatch, "Dust", 8, 0);
             (int roomId, int playerId) = ReadJoinOk(client, "join with a tail");
             Check.True(roomId > 0, "room id");
             Check.True(playerId > 0, "player id");
@@ -369,7 +369,7 @@ internal static class ProtocolV8Tests
         try
         {
             using TestClient client = Joined(port, server, "v8team");
-            client.SendCreateRoom("TeamArena", "", GameMode.TeamDeathmatch, "Bust", 8, 0);
+            client.SendCreateRoom("TeamArena", "", GameMode.TeamDeathmatch, "Dust", 8, 0);
             (int roomId, int playerId) = ReadJoinOk(client, "team join");
             // Drop the SPlayers that came with the join: the test wants the
             // packet the CTeam produces, not the pre-team one.
@@ -410,7 +410,7 @@ internal static class ProtocolV8Tests
         try
         {
             using TestClient client = Joined(port, server, "v8stick");
-            client.SendCreateRoom("StickArena", "", GameMode.TeamDeathmatch, "Bust", 8, 0);
+            client.SendCreateRoom("StickArena", "", GameMode.TeamDeathmatch, "Dust", 8, 0);
             (int roomId, int playerId) = ReadJoinOk(client, "sticker join");
             Player p = server.Rooms.Get(roomId)!.Players[playerId];
             Check.True(p.Alive, "a TDM player is alive and may pick a weapon");
@@ -456,13 +456,13 @@ internal static class ProtocolV8Tests
         try
         {
             using TestClient tdm = Joined(port, server, "v8list-tdm");
-            tdm.SendCreateRoom("TdmRoom", "", GameMode.TeamDeathmatch, "Bust", 8, 5);
+            tdm.SendCreateRoom("TdmRoom", "", GameMode.TeamDeathmatch, "Dust", 8, 5);
             (int tdmRoom, _) = ReadJoinOk(tdm, "tdm room");
 
             // v8 rooms are TDM/Zombie on the wire; the test map is a TDM map,
             // so the second mode comes through the same RoomManager API that
             // the server itself uses.
-            Room? classicRoom = server.Rooms.Create("ClassicRoom", "", GameMode.Classic, "Bust", 8, server.Now);
+            Room? classicRoom = server.Rooms.Create("ClassicRoom", "", GameMode.Classic, "Dust", 8, server.Now);
             Check.True(classicRoom != null, "a Classic room on a whitelisted map is created");
 
             List<(int Id, int Mode, int OnlyWeapon)> all = ReadRoomList(tdm, Protocol.RoomListAllModes, 2);
@@ -524,7 +524,7 @@ internal static class ProtocolV8Tests
         try
         {
             using TestClient client = Joined(port, server, "v8match");
-            client.SendCreateRoom("MatchArena", "", GameMode.TeamDeathmatch, "Bust", 8, 0);
+            client.SendCreateRoom("MatchArena", "", GameMode.TeamDeathmatch, "Dust", 8, 0);
             (int roomId, int playerId) = ReadJoinOk(client, "match join");
             server.Rooms.Get(roomId)!.Players[playerId].Kills = 3;
 

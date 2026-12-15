@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Apache",
+  "category": "Others/Apache",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

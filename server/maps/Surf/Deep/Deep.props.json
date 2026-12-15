@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "map": "Deep",
+  "category": "Surf/Deep",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [
+    {"kind":"TrapTrigger","key":0,"name":"Dead Trigger","target":"","min":[-615.000,-203.500,-449.000],"max":[385.000,-198.500,551.000],"params":{}}
+  ],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

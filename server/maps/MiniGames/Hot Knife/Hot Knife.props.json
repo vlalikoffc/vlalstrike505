@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Hot Knife",
+  "category": "MiniGames/Hot Knife",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

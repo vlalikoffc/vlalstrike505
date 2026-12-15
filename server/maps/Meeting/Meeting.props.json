@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Meeting",
+  "category": "Meeting",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

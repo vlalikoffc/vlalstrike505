@@ -37,14 +37,20 @@ internal static class Program
 
         // One real map through the production loader: spawns, collision and
         // the BVH behave exactly like on a live server.
-        MapData? bust = MapStore.LoadAll(Path.Combine(RepoRoot, "server", "maps", "Others", "Bust"))
-            .Values.FirstOrDefault(m => !m.IsZombie && m.Name == "Bust");
-        if (bust == null)
+        // 5.0.5 map set: the 3.7.0 fixture (Bust) is archived in backups/maps-370,
+        // so the suite drives a map that actually ships. The geometry root is
+        // passed explicitly because DefaultGeometryDir() would look for it next
+        // to the single map folder instead of next to server/maps.
+        MapData? map = MapStore.LoadAll(
+                Path.Combine(RepoRoot, "server", "maps", "Others", "Dust"),
+                Path.Combine(RepoRoot, "server", "maps-geom"))
+            .Values.FirstOrDefault(m => !m.IsZombie && m.Name == "Dust");
+        if (map == null)
         {
-            Console.WriteLine("FATAL: test map Bust.vlmap not found");
+            Console.WriteLine("FATAL: test map Dust.vlmap not found");
             return 1;
         }
-        TestMap = bust;
+        TestMap = map;
         TestDb = new Db(Path.Combine(TempRoot, "unit.db"));
 
         Console.WriteLine($"VlalStrike server tests, map={TestMap.Name}, repo={RepoRoot}");
@@ -329,8 +335,8 @@ internal static class Program
         // Провод: настоящий клиент шлёт CWeaponQuery и получает SWeaponState.
         Dictionary<string, MapData> maps = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Bust"] = TestMap,
-            ["Others/Bust"] = TestMap,
+            ["Dust"] = TestMap,
+            ["Others/Dust"] = TestMap,
             [TestMap.Key] = TestMap
         };
         int port = FreeUdpPort();
@@ -789,8 +795,8 @@ internal static class Program
     {
         Dictionary<string, MapData> maps = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Bust"] = TestMap,
-            ["Others/Bust"] = TestMap,
+            ["Dust"] = TestMap,
+            ["Others/Dust"] = TestMap,
             [TestMap.Key] = TestMap
         };
 
@@ -972,8 +978,8 @@ internal static class Program
     {
         Dictionary<string, MapData> maps = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Bust"] = TestMap,
-            ["Others/Bust"] = TestMap,
+            ["Dust"] = TestMap,
+            ["Others/Dust"] = TestMap,
             [TestMap.Key] = TestMap
         };
         int port = FreeUdpPort();
@@ -1508,7 +1514,11 @@ internal static class Program
         int triggerMeshShapes = 0;
         int triggerMeshTris = 0;
         int convexShapes = 0;
-        List<string> problems = new();
+        // Separate buckets: a grazing ray and a head-on ray are different
+        // failures, so the message must name the ones that actually broke the
+        // threshold instead of the first eight whichever they are.
+        List<string> solidProblems = new();
+        List<string> grazingProblems = new();
 
         foreach (JsonElement e in manifest.RootElement.GetProperty("maps").EnumerateArray())
         {
@@ -1549,13 +1559,13 @@ internal static class Program
                 {
                     hitMismatch++;
                     mapHitMismatch++;
-                    if (problems.Count < 8)
+                    if (solidProblems.Count < 8)
                     {
                         string unityHit = expected
                             ? "hit " + ray.GetProperty("c").GetString() + " '" + ray.GetProperty("n").GetString() +
                               "' d=" + ray.GetProperty("t").GetSingle().ToString("F4")
                             : "miss";
-                        problems.Add(label + ": Unity " + unityHit + ", server " +
+                        solidProblems.Add(label + ": Unity " + unityHit + ", server " +
                                      (got ? "hit " + Describe(map, origin, direction, maxDistance) : "miss") +
                                      " o=" + origin + " d=" + direction);
                     }
@@ -1568,7 +1578,8 @@ internal static class Program
                 float expectedDistance = ray.GetProperty("t").GetSingle();
                 float delta = MathF.Abs(distance - expectedDistance);
                 float cosine = MathF.Abs(Vector3.Dot(direction, hitNormal));
-                if (cosine >= GrazingCosine)
+                bool solidBucket = cosine >= GrazingCosine;
+                if (solidBucket)
                 {
                     solidHits++;
                     if (delta > solidMax) solidMax = delta;
@@ -1584,15 +1595,17 @@ internal static class Program
                     grazingOver++;
                 }
 
-                if (problems.Count < 8)
+                List<string> bucket = solidBucket ? solidProblems : grazingProblems;
+                if (bucket.Count < 8)
                 {
                     Vector3 unityPoint = ReadVec(ray.GetProperty("p"));
-                    problems.Add(label + ": Unity MeshCollider '" + ray.GetProperty("c").GetString() +
-                                 "' d=" + expectedDistance.ToString("F4") + ", server " +
-                                 Describe(map, origin, direction, maxDistance) +
-                                 ", unityPoint " + (PlaneGap(map, unityPoint) * 1e6f).ToString("F1") +
-                                 " um off our surface, |cos|=" + cosine.ToString("E3") +
-                                 " o=" + origin + " d=" + direction);
+                    bucket.Add(label + ": Unity MeshCollider '" + ray.GetProperty("c").GetString() +
+                               "' d=" + expectedDistance.ToString("F4") + ", server " +
+                               Describe(map, origin, direction, maxDistance) +
+                               ", unityPoint " + (PlaneGap(map, unityPoint) * 1e6f).ToString("F1") +
+                               " um off our surface, |cos|=" + cosine.ToString("E3") +
+                               " delta=" + delta.ToString("E3") +
+                               " o=" + origin + " d=" + direction);
                 }
             }
 
@@ -1611,9 +1624,11 @@ internal static class Program
         Console.WriteLine("     dumps: triggerMeshes=" + triggerMeshShapes + " triggerMeshTris=" + triggerMeshTris +
                           " convexMeshes=" + convexShapes);
         Check.True(maps > 0 && totalRays > 0, "no ray probes to compare");
-        Check.True(hitMismatch == 0, hitMismatch + " rays disagree on hit/miss: " + string.Join(" | ", problems));
+        Console.WriteLine("       solid mismatches: " + string.Join(" | ", solidProblems));
+        Console.WriteLine("       grazing mismatches: " + string.Join(" | ", grazingProblems));
+        Check.True(hitMismatch == 0, hitMismatch + " rays disagree on hit/miss: " + string.Join(" | ", solidProblems));
         Check.True(solidOver == 0, solidOver + " rays differ by more than 1e-3 m, max " + solidMax.ToString("E3") +
-                                   ": " + string.Join(" | ", problems));
+                                   ": " + string.Join(" | ", solidProblems));
     }
 
     // Best hit computed straight from the dump, naming the collider that owns it,
@@ -1979,7 +1994,7 @@ internal sealed class TestClient : IDisposable
         w.Put("TestArena");
         w.Put("");
         w.Put((byte)GameMode.TeamDeathmatch);
-        w.Put("Bust");
+        w.Put("Dust");
         w.Put((byte)8);
         w.Put((ushort)0); // onlyWeaponId: not an Only room
         Send(w);

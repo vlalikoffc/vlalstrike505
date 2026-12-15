@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "BlockParty",
+  "category": "MiniGames/BlockParty",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

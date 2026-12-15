@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "map": "3000",
+  "category": "Others/3000",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": [
+    {"kind":"king","min":[-17.500,0.000,-12.500],"max":[-17.500,0.000,-12.500],"path":"Mode Object/Point"}
+  ]
+}

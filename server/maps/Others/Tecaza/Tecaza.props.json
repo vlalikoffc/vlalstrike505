@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Tecaza",
+  "category": "Others/Tecaza",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

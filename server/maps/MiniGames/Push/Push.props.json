@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Push",
+  "category": "MiniGames/Push",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

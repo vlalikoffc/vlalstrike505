@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Skyline",
+  "category": "Others/Skyline",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

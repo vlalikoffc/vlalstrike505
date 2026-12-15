@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Fall",
+  "category": "BunnyHop/Fall",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

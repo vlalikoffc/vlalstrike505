@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Casta",
+  "category": "Others/Casta",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

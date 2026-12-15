@@ -38,6 +38,10 @@ public struct Shape
     public bool IsTrigger;
     public bool IsStatic;
     public bool Convex;
+    /// <summary>Server-simulated dynamic prop (zombie barricade, button). It is in
+    /// the dump so the server can tell "a barrier I move" from "no collider", but
+    /// it never blocks movement or a ray until the props layer activates it.</summary>
+    public bool IsDynamic;
     /// <summary>False when the world matrix cannot be inverted: the primitive
     /// is skipped instead of being treated as an identity-matrix phantom at
     /// the world origin.</summary>
@@ -87,6 +91,8 @@ public sealed class MapGeometry
     public int Spheres;
     public int Capsules;
     public int TriggerShapes;
+    /// <summary>Dynamic shapes (bit 8): kept in the dump, never in the static BVH.</summary>
+    public int DynamicShapes;
 
     public static string FileName(string category, string name, string variant)
     {
@@ -142,6 +148,7 @@ public sealed class MapGeometry
             s.IsTrigger = (flags & 1) != 0;
             s.IsStatic = (flags & 2) != 0;
             s.Convex = (flags & 4) != 0;
+            s.IsDynamic = (flags & 8) != 0;
             s.Layer = br.ReadInt32();
             s.Path = br.ReadString();
             for (int k = 0; k < 16; k++) matrix[k] = br.ReadSingle();
@@ -231,6 +238,7 @@ public sealed class MapGeometry
         {
             if (!s.Valid) continue;
             if (s.IsTrigger) { g.TriggerShapes++; continue; }
+            if (s.IsDynamic) { g.DynamicShapes++; continue; }
             switch (s.Type)
             {
                 case ShapeType.Box: g.Boxes++; break;

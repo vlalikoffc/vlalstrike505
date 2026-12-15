@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Rast",
+  "category": "Others/Rast",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "map": "Escape",
+  "category": "Zombie/Escape",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [
+    {"kind":"door","at":240.000,"action":"disable","target":"Door"},
+    {"kind":"door","at":180.000,"action":"disable","target":"Door"},
+    {"kind":"door","at":120.000,"action":"disable","target":"Door"},
+    {"kind":"door","at":60.000,"action":"disable","target":"Door"},
+    {"kind":"door","at":10.000,"action":"disable","target":"Door"},
+    {"kind":"spawn","at":235.000,"spawn":[29.000,18.000,26.000],"spawn_yaw":90.000,"active":false},
+    {"kind":"spawn","at":170.000,"spawn":[65.000,28.000,-25.000],"spawn_yaw":90.000,"active":false},
+    {"kind":"spawn","at":110.000,"spawn":[91.000,37.000,53.000],"spawn_yaw":0.000,"active":false},
+    {"kind":"default_spawn","at":0,"spawn":[-5.000,11.000,2.750],"spawn_yaw":0.000, "active":false}
+  ],
+  "pickups": [],
+  "zones": []
+}

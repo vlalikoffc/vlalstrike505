@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "50Traps",
+  "category": "MiniGames/50Traps",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

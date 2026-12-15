@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "District",
+  "category": "Others/District",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

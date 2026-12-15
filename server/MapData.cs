@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Numerics;
 using System.Text;
+using System.Linq;
 using System.Text.Json;
 
 namespace VlalStrike.Server;
@@ -23,7 +24,12 @@ public struct Tri
 
 public struct BlockDef
 {
+    /// <summary>Unique key inside one map; props "id".</summary>
     public int Id;
+    /// <summary>The scene ZombieBlock.ID; props "source_id". The client groups
+    /// damage by it (PhotonAddDamage walks every block with that ID), so several
+    /// barricade pieces share one value on purpose.</summary>
+    public int SourceId;
     public int Button;
     public int Hp;
     public string Name;
@@ -207,7 +213,7 @@ public sealed class MapData
         {
             Shape convex = geometry.Shapes[s];
             if (!convex.Valid) continue;
-            if (!convex.Convex || convex.Type != ShapeType.Mesh || convex.IsTrigger) continue;
+            if (!convex.Convex || convex.Type != ShapeType.Mesh || convex.IsTrigger || convex.IsDynamic) continue;
             int from = convex.TriStart;
             int to = Math.Min(dumped.Length, from + convex.TriCount);
             if (to <= from) continue;
@@ -251,6 +257,10 @@ public sealed class MapData
         {
             int owner = i < owners.Length ? owners[i] : -1;
             if (owner >= 0 && owner < geometry.Shapes.Length && geometry.Shapes[owner].IsTrigger) continue;
+            // Dynamic props (zombie barricades) are owned by the props layer, not
+            // by the static BVH: a closed barrier must not turn into a permanent
+            // wall the moment the map loads.
+            if (owner >= 0 && owner < geometry.Shapes.Length && geometry.Shapes[owner].IsDynamic) continue;
             if (owner >= 0 && convexHulls.ContainsKey(owner)) continue; // replaced below
             solid.Add(dumped[i]);
             solidOwners.Add(owner);
@@ -277,6 +287,7 @@ public sealed class MapData
         {
             if (!shape.Valid) continue;
             if (shape.IsTrigger) continue;
+            if (shape.IsDynamic) continue;
             if (shape.Type == ShapeType.Box)
             {
                 primitives.Add(shape);
@@ -644,9 +655,11 @@ public static class MapStore
             {
                 foreach (JsonElement e in bs.EnumerateArray())
                 {
+                    int id = e.GetProperty("id").GetInt32();
                     blocks.Add(new BlockDef
                     {
-                        Id = e.GetProperty("id").GetInt32(),
+                        Id = id,
+                        SourceId = e.TryGetProperty("source_id", out JsonElement sourceId) ? sourceId.GetInt32() : id,
                         Button = e.GetProperty("button").GetInt32(),
                         Hp = e.TryGetProperty("hp", out JsonElement hp) ? hp.GetInt32() : 50,
                         Name = e.TryGetProperty("name", out JsonElement n) ? n.GetString() ?? "" : "",
@@ -672,6 +685,18 @@ public static class MapStore
             map.Blocks = blocks.ToArray();
             map.Buttons = buttons.ToArray();
             Console.WriteLine($"props {map.Key}: {map.Blocks.Length} blocks, {map.Buttons.Length} buttons ({origin})");
+            foreach (IGrouping<int, BlockDef> group in map.Blocks.GroupBy(b => b.SourceId))
+            {
+                if (group.Count() > 1)
+                {
+                    // Not a data bug: one stage (source_id) may consist of several
+                    // physical pieces. The props layer must damage and remove the
+                    // whole group, exactly like ZombieMode.PhotonAddDamage does.
+                    Console.WriteLine($"props {map.Key}: source_id {group.Key} is shared by " +
+                                      $"{group.Count()} blocks (ids " +
+                                      string.Join(",", group.Select(b => b.Id)) + "), one stage");
+                }
+            }
         }
         catch (Exception ex)
         {

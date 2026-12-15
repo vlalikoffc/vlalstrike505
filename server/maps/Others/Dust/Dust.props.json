@@ -1,0 +1,226 @@
+{
+  "version": 2,
+  "map": "Dust",
+  "category": "Others/Dust",
+  "variant": "zombie",
+  "blocks": [
+    {
+      "id": 1,
+      "source_index": 0,
+      "button": 5,
+      "hp": 50,
+      "hits_per_damage": 1,
+      "team_damage": 2,
+      "name": "pb-Cube-314620",
+      "min": [
+        25.0,
+        -1.0,
+        26.0
+      ],
+      "max": [
+        26.0,
+        2.0,
+        27.0
+      ],
+      "initial": "open",
+      "solid": true,
+      "walkable": false,
+      "in_registry": true,
+      "active_block": "",
+      "path": "Mode Object (Zombie)/pb-Cube-314620",
+      "source_id": 5
+    },
+    {
+      "id": 2,
+      "source_index": 1,
+      "button": 2,
+      "hp": 50,
+      "hits_per_damage": 1,
+      "team_damage": 2,
+      "name": "pb-Cube-374074",
+      "min": [
+        110.5,
+        -4.5,
+        38.25
+      ],
+      "max": [
+        111.5,
+        -2.5,
+        41.25
+      ],
+      "initial": "open",
+      "solid": true,
+      "walkable": false,
+      "in_registry": true,
+      "active_block": "",
+      "path": "Mode Object (Zombie)/pb-Cube-374074",
+      "source_id": 2
+    },
+    {
+      "id": 3,
+      "source_index": 2,
+      "button": 1,
+      "hp": 50,
+      "hits_per_damage": 1,
+      "team_damage": 2,
+      "name": "pb-Cube-589578",
+      "min": [
+        110.25,
+        -5.5,
+        84.5
+      ],
+      "max": [
+        111.25,
+        -2.5,
+        86.5
+      ],
+      "initial": "open",
+      "solid": true,
+      "walkable": false,
+      "in_registry": true,
+      "active_block": "",
+      "path": "Mode Object (Zombie)/pb-Cube-589578",
+      "source_id": 1
+    },
+    {
+      "id": 4,
+      "source_index": 3,
+      "button": 3,
+      "hp": 50,
+      "hits_per_damage": 1,
+      "team_damage": 2,
+      "name": "pb-MergedObject-33839634",
+      "min": [
+        51.0,
+        -1.75,
+        58.0
+      ],
+      "max": [
+        55.0,
+        1.25,
+        59.0
+      ],
+      "initial": "open",
+      "solid": true,
+      "walkable": false,
+      "in_registry": true,
+      "active_block": "",
+      "path": "Mode Object (Zombie)/pb-MergedObject-33839634",
+      "source_id": 3
+    }
+  ],
+  "buttons": [
+    {
+      "button": 1,
+      "source_index": 0,
+      "kind": "zombie",
+      "team": 1,
+      "name": "Button Wall",
+      "min": [
+        111.45,
+        -1.55,
+        70.55
+      ],
+      "max": [
+        112.05,
+        -0.95,
+        71.15
+      ],
+      "look": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "cooldown": 0.2,
+      "once_per_round": true,
+      "switch_weapon": 0,
+      "keycode": "None",
+      "path": "Mode Object (Zombie)/Button Wall"
+    },
+    {
+      "button": 2,
+      "source_index": 1,
+      "kind": "zombie",
+      "team": 1,
+      "name": "Button Wall",
+      "min": [
+        112.7,
+        -3.55,
+        24.3
+      ],
+      "max": [
+        113.3,
+        -2.95,
+        24.9
+      ],
+      "look": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "cooldown": 0.2,
+      "once_per_round": true,
+      "switch_weapon": 0,
+      "keycode": "None",
+      "path": "Mode Object (Zombie)/Button Wall"
+    },
+    {
+      "button": 5,
+      "source_index": 2,
+      "kind": "zombie",
+      "team": 1,
+      "name": "Button Wall",
+      "min": [
+        25.35,
+        -0.05,
+        29.45
+      ],
+      "max": [
+        25.95,
+        0.55,
+        30.05
+      ],
+      "look": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "cooldown": 0.2,
+      "once_per_round": true,
+      "switch_weapon": 0,
+      "keycode": "None",
+      "path": "Mode Object (Zombie)/Button Wall"
+    },
+    {
+      "button": 3,
+      "source_index": 3,
+      "kind": "zombie",
+      "team": 1,
+      "name": "Button Wall",
+      "min": [
+        51.05,
+        -0.8,
+        60.2
+      ],
+      "max": [
+        51.65,
+        -0.2,
+        60.8
+      ],
+      "look": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "cooldown": 0.2,
+      "once_per_round": true,
+      "switch_weapon": 0,
+      "keycode": "None",
+      "path": "Mode Object (Zombie)/Button Wall"
+    }
+  ],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

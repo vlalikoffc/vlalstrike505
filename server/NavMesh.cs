@@ -117,8 +117,8 @@ public sealed class NavMesh
     // be walked by the shared MoveSim, so baking nodes there only produced
     // links the body could not follow.
     private const float MinGroundNormalY = 0.70710677f;
-    private const int CacheVersion = 16;
-    private const string CacheMagic = "VLNAV006";
+    private const int CacheVersion = 17;
+    private const string CacheMagic = "VLNAV007";
     // A busy junction on Turbine reaches ~150 links; the old bound of 64 made
     // every big map's cache unreadable, so each restart rebuilt them all.
     private const int MaxLinksPerNode = 1024;

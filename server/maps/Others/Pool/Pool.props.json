@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Pool",
+  "category": "Others/Pool",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

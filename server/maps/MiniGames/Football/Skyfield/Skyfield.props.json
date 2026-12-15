@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Skyfield",
+  "category": "MiniGames/Football/Skyfield",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

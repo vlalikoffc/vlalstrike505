@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "map": "Compact",
+  "category": "Others/Compact",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}

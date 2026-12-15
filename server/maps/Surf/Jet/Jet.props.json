@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "map": "Jet",
+  "category": "Surf/Jet",
+  "variant": "all",
+  "blocks": [],
+  "buttons": [],
+  "traps": [
+    {"kind":"TrapTrigger","key":0,"name":"Dead Trigger","target":"","min":[-657.500,-132.750,-449.000],"max":[342.500,-130.500,551.000],"params":{}},
+    {"kind":"TrapTrigger","key":0,"name":"Dead Trigger","target":"","min":[-657.500,-132.750,-449.000],"max":[342.500,-131.750,551.000],"params":{}}
+  ],
+  "timers": [],
+  "pickups": [],
+  "zones": []
+}
