@@ -38,9 +38,14 @@ public static class PhotonNetwork
 	public static readonly int MAX_VIEW_IDS = 100;
 
 	// Kept so the remaining PUN files in the tree still bind to this class.
-	// Step 2 assigns them (RPC dispatcher / event pump); both are null until then.
 	internal static readonly PhotonHandler photonMono;
-	internal static NetworkingPeer networkingPeer;
+
+	/// <summary>
+	/// Thin bridge over NetClient with the members the game calls on PUN's
+	/// NetworkingPeer. Never null: PhotonView, PhotonPlayer and Room read it
+	/// before a connection exists. See NetPeerBridge.cs.
+	/// </summary>
+	internal static readonly NetPeerBridge networkingPeer = new NetPeerBridge();
 
 	public static ServerSettings PhotonServerSettings;
 
@@ -100,7 +105,14 @@ public static class PhotonNetwork
 	{
 		get
 		{
-			return NetClient.Instance;
+			NetClient net = NetClient.Instance;
+			if (net != null)
+			{
+				// First touch anywhere in the game wires the SEvent pump and the
+				// view pass. Idempotent, one bool test per call.
+				PhotonEvents.Hook(net);
+			}
+			return net;
 		}
 	}
 
@@ -336,13 +348,26 @@ public static class PhotonNetwork
 		}
 	}
 
+	/// <summary>
+	/// PUN's "which peer is answering". v8 has a single server: the same socket
+	/// answers the roster and hosts the rooms, so this is MasterServer outside a
+	/// room and GameServer inside one, which is what PUN reports in the same two
+	/// situations.
+	/// </summary>
+	public static ServerConnection Server
+	{
+		get
+		{
+			return inRoom ? ServerConnection.GameServer : ServerConnection.MasterServer;
+		}
+	}
+
 	public static bool offlineMode
 	{
 		get
 		{
 			return isOfflineMode;
-		}
-		set
+		}		set
 		{
 			isOfflineMode = value;
 			if (value)

@@ -13,7 +13,10 @@ public class PhotonLagSimulationGui : MonoBehaviour
 
 	public void Start()
 	{
-		Peer = PhotonNetwork.networkingPeer;
+		// PhotonNetwork.networkingPeer is our NetPeerBridge, not a PhotonPeer:
+		// protocol v8 runs on LiteNetLib and has no ExitGames peer object, so the
+		// window stays in its documented "No peer" state instead of faking one.
+		Peer = null;
 	}
 
 	public void OnGUI()
