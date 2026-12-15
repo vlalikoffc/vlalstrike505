@@ -831,6 +831,15 @@ public static class BSOfflineScene
                 + " target2Active="
                 + (tutorialTargets == null || tutorialTargets[1] == null ? "n/a" : tutorialTargets[1].GetActive().ToString())
                 + " authoritative=" + authoritative + " localDamage=" + localDamageCalls);
+            if (windowDeliveries >= 1 && tutorialChosen >= 0 && tutorialTargets != null
+                && tutorialTargets[tutorialChosen] != null && !tutorialTargets[tutorialChosen].GetActive())
+            {
+                // The tutorial callback ran and the step moved on. A real player
+                // stops shooting a target that is already down, so the harness
+                // stops here instead of sending presses into a switched-off
+                // target and calling them misses.
+                shotIndex = shotsRequested - 1;
+            }
         }
 
         shotIndex++;
@@ -999,7 +1008,7 @@ public static class BSOfflineScene
                         continue;
                     }
                     Vector3 eye = ground + Vector3.up * 1.6f;
-                    if (!ClearTo(eye, point))
+                    if (!ClearTo(eye, point, target.transform))
                     {
                         continue;
                     }
@@ -1031,7 +1040,7 @@ public static class BSOfflineScene
         return true;
     }
 
-    static bool ClearTo(Vector3 eye, Vector3 point)
+    static bool ClearTo(Vector3 eye, Vector3 point, Transform root)
     {
         PlayerInput input = PlayerInput.instance;
         if (input == null || input.PlayerWeapon == null)
@@ -1044,9 +1053,16 @@ public static class BSOfflineScene
         {
             return false;
         }
-        // Stop short of the target so its own colliders do not count as cover.
+        // The weapon hits whatever comes first along this ray, so the first
+        // hit has to be the target itself. The old 0.6 m stop distance let a
+        // wall standing right in front of a target count as clear ground,
+        // and the shot went into that wall.
         RaycastHit hit;
-        return !Physics.Raycast(eye, direction.normalized, out hit, distance - 0.6f, input.PlayerWeapon.FireLayers);
+        if (!Physics.Raycast(eye, direction.normalized, out hit, distance + 0.2f, input.PlayerWeapon.FireLayers))
+        {
+            return false;
+        }
+        return hit.transform == root || hit.transform.IsChildOf(root);
     }
 
     static void RefreshAim()
