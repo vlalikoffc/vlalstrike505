@@ -763,6 +763,18 @@ public sealed class Room
     }
 
     /// <summary>
+    /// Slot a weapon id belongs to (0 knife, 1 pistol, 2 primary), or -1 when
+    /// the id is not in the client table. Only (12) uses it to put the room
+    /// weapon in its own slot instead of guessing.
+    /// </summary>
+    public static int WeaponSlotOf(int weaponId)
+    {
+        for (int slot = 0; slot < 3; slot++)
+            if (Weapons.FitsSlot(weaponId, slot, out _)) return slot;
+        return -1;
+    }
+
+    /// <summary>
     /// Rounds in the gun at spawn and in the spare pool. The client model is
     /// Ammo (loaded magazine) + MaxAmmo (spare pool): AK 30 + 90 = four
     /// magazines, Glock 20 + 100. Knives never spend ammo, so the slot keeps
@@ -828,6 +840,22 @@ public sealed class Room
             if (p.WeaponIds[0] <= 0) p.WeaponIds[0] = KnifeId;
             p.WeaponId = p.WeaponIds[2];
             p.WeaponSkinId = p.WeaponSkinIds[2];
+
+            // Only mode (12, В-08): the room owns one weapon and every player
+            // spawns holding it, in the weapon's own slot. SelectWeapon refuses
+            // every other id, so the loadout cannot grow past the room weapon.
+            if (Mode == GameMode.Only && OnlyWeaponId != 0)
+            {
+                int onlySlot = WeaponSlotOf(OnlyWeaponId);
+                if (onlySlot >= 0)
+                {
+                    p.WeaponIds[onlySlot] = OnlyWeaponId;
+                    p.WeaponSkinIds[onlySlot] = 0;
+                    p.WeaponSlot = onlySlot;
+                    p.WeaponId = OnlyWeaponId;
+                    p.WeaponSkinId = 0;
+                }
+            }
         }
 
         // A new life always starts with a fresh crosshair, exactly like the
@@ -1739,6 +1767,16 @@ public sealed class Room
             slot = 0;
             weaponId = KnifeId;
             weaponSkinId = 0;
+        }
+
+        // (1b) Only (12, В-08): the room owns exactly one weapon. A missing id
+        // means "the room weapon"; any other id is refused whole and the held
+        // weapon stays as it was. The id still has to fit the slot in (2), so
+        // the AWP cannot be asked for in the pistol slot either.
+        if (Mode == GameMode.Only && OnlyWeaponId != 0)
+        {
+            if (weaponId <= 0) weaponId = OnlyWeaponId;
+            if (weaponId != OnlyWeaponId) return;
         }
 
         // (2) the weapon id must exist in the client table and belong to the
