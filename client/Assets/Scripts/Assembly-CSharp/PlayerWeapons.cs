@@ -702,8 +702,12 @@ public class PlayerWeapons : MonoBehaviour
 						decalInfo.Points.Add(nRaycast.hitPoint);
 						decalInfo.Normals.Add(Vector3.zero);
 					}
-					DamageInfo value = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
-					nRaycast.hitTransform.SendMessage("Damage", value, SendMessageOptions.DontRequireReceiver);
+					if (!authoritative)
+					{
+						DamageInfo value = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
+						LogLocalDamage(weapon, nRaycast.hitTransform);
+						nRaycast.hitTransform.SendMessage("Damage", value, SendMessageOptions.DontRequireReceiver);
+					}
 					if (!isScope)
 					{
 						SparkEffectManager.Fire(nRaycast.hitPoint, nRaycast.hitDistance);
@@ -734,8 +738,12 @@ public class PlayerWeapons : MonoBehaviour
 				}
 				if (FireRayTag == "DamageObject")
 				{
-					DamageInfo value2 = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
-					FireRaycastHit.transform.SendMessage("Damage", value2, SendMessageOptions.DontRequireReceiver);
+					if (!authoritative)
+					{
+						DamageInfo value2 = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
+						LogLocalDamage(weapon, FireRaycastHit.transform);
+						FireRaycastHit.transform.SendMessage("Damage", value2, SendMessageOptions.DontRequireReceiver);
+					}
 					continue;
 				}
 				if (FireRayTag == "PaintObject")
