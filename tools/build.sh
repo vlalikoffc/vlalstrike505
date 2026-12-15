@@ -7,6 +7,8 @@
 #   tools/build.sh configure  # write PlayerSettings via API, no build
 #   BS505_OFFLINE_ENTRY=logo-tutorial tools/build.sh offline-scene
 #                             # play-mode proof of one offline entry (tutorial/range)
+#   BS505_ONLINE_PORT=14895 BS505_ONLINE_SHOTS=10 tools/build.sh online-scene
+#                             # play-mode client against a running server (F5.4 B-11)
 #
 # Signing: the owner key must exist outside the repository:
 #   ~/.keys/byvlal.jks   (private key, chmod 600)
@@ -39,12 +41,13 @@ case "$MODE" in
   build)     METHOD="BSBuild.BuildAndroid";     LOG="$LOG_DIR/build-android-$TS.log" ;;
   offline-check) METHOD="BSOfflineFacade.Run"; LOG="$LOG_DIR/offline-check-$TS.log" ;;
   offline-scene) METHOD="BSOfflineScene.Run"; LOG="$LOG_DIR/offline-${BS505_OFFLINE_ENTRY:-logo-tutorial}-$TS.log" ;;
-  *) echo "unknown mode: $MODE (use: check | configure | build | offline-check | offline-scene)" >&2; exit 64 ;;
+  online-scene)  METHOD="BSOnlineScene.Run";  LOG="$LOG_DIR/online-scene-$TS.log" ;;
+  *) echo "unknown mode: $MODE (use: check | configure | build | offline-check | offline-scene | online-scene)" >&2; exit 64 ;;
 esac
 
 echo "== mode=$MODE method=$METHOD log=$LOG"
 
-if [ "$MODE" != "check" ] && [ "$MODE" != "offline-check" ] && [ "$MODE" != "offline-scene" ]; then
+if [ "$MODE" != "check" ] && [ "$MODE" != "offline-check" ] && [ "$MODE" != "offline-scene" ] && [ "$MODE" != "online-scene" ]; then
   missing=0
   [ -f "$KEYSTORE" ] || { echo "MISSING keystore: $KEYSTORE" >&2; missing=1; }
   [ -f "$PASSFILE" ] || { echo "MISSING password file: $PASSFILE" >&2; missing=1; }
