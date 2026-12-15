@@ -265,19 +265,40 @@ public static class PhotonNetwork
 		get
 		{
 			NetClient net = Net;
-			if (net == null || net.RoomId < 0)
+			if (net == null)
 			{
 				return null;
 			}
-			string name = string.IsNullOrEmpty(net.RoomMap) ? "room-" + net.RoomId : net.RoomMap;
+			// An offline tutorial/range match has no server room, but the game
+			// still asks the room for its mode and map, so the local session
+			// answers with the values CreateRoom was called with.
+			bool local = net.LocalSession;
+			if (net.RoomId < 0 && !local)
+			{
+				return null;
+			}
+			string name;
+			if (!string.IsNullOrEmpty(m_roomName))
+			{
+				name = m_roomName;
+			}
+			else if (!string.IsNullOrEmpty(net.RoomMap))
+			{
+				name = net.RoomMap;
+			}
+			else
+			{
+				name = "room-" + net.RoomId;
+			}
 			RoomOptions options = new RoomOptions();
 			options.MaxPlayers = (net.RoomMaxPlayers == 0) ? (byte)12 : net.RoomMaxPlayers;
 			options.IsOpen = true;
 			options.IsVisible = true;
 			Room built = new Room(name, options);
-			// GamePropertyKey.PlayerCount (252); the server never sends open/visible flags.
-			Hashtable cache = new Hashtable();
-			cache[(byte)252] = (byte)Mathf.Clamp(net.Players == null ? 0 : net.Players.Count, 0, 255);
+			string map = string.IsNullOrEmpty(net.RoomMap) ? m_localMap : net.RoomMap;
+			int players = (net.Players == null) ? 0 : net.Players.Count;
+			Hashtable cache = RoomProperties((byte)Mathf.Clamp(players, 0, 255), options.MaxPlayers, map, net.RoomMode, net.OnlyWeaponId, false);
+			cache[PhotonCustomValue.roundStateKey] = net.RoomState;
 			built.InternalCacheProperties(cache);
 			WarnOnce("room.IsOpen/IsVisible", "protocol v8 has no open/visible flags, defaulted to true");
 			return built;
@@ -551,10 +572,14 @@ public static class PhotonNetwork
 	/// Room list as PUN hands it out: one RoomInfo per row of the server
 	/// roster (SRoomList), built from the same numbers the room browser
 	/// shows. Protocol v8 carries no open/visible flags, so both are true.
+	/// The custom keys the UI reads (s, g, o, p) are filled from the row:
+	/// map, mode, only-mode weapon and "has a password" (never the password
+	/// itself, v8 does not send it).
 	/// </summary>
 	public static RoomInfo[] GetRoomList()
 	{
 		NetClient net = Net;
+		RoomIds.Clear();
 		if (net == null || net.Rooms == null || net.Rooms.Length == 0)
 		{
 			return new RoomInfo[0];
@@ -563,15 +588,76 @@ public static class PhotonNetwork
 		for (int i = 0; i < net.Rooms.Length; i++)
 		{
 			NetClient.NetRoom row = net.Rooms[i];
-			Hashtable props = new Hashtable();
-			props[(byte)255] = row.Max;
-			props[(byte)252] = row.Players;
-			props[(byte)253] = true;
-			props[(byte)254] = true;
-			string name = string.IsNullOrEmpty(row.Name) ? "room-" + row.Id : row.Name;
+			string name = RoomName(row);
+			Hashtable props = RoomProperties(row.Players, row.Max, row.Map, row.Mode, row.OnlyWeaponId, row.HasPassword);
 			list[i] = new RoomInfo(name, props);
+			if (!RoomIds.ContainsKey(name))
+			{
+				RoomIds[name] = row.Id;
+			}
+			else
+			{
+				WarnOnce("roomlist:duplicate:" + name, "two rooms are called '" + name + "', joining by name takes the first one (id " + RoomIds[name] + ")");
+			}
 		}
 		return list;
+	}
+
+	/// <summary>Display name of a room row; the id keeps nameless rooms apart.</summary>
+	private static string RoomName(NetClient.NetRoom row)
+	{
+		return string.IsNullOrEmpty(row.Name) ? "room-" + row.Id : row.Name;
+	}
+
+	/// <summary>
+	/// Room properties in PUN shape: 255 max players, 252 player count,
+	/// 253/254 open/visible, plus the game's own string keys.
+	/// </summary>
+	private static Hashtable RoomProperties(byte players, byte maxPlayers, string map, byte mode, ushort onlyWeaponId, bool hasPassword)
+	{
+		Hashtable props = new Hashtable(8);
+		props[(byte)255] = maxPlayers;
+		props[(byte)252] = players;
+		props[(byte)253] = true;
+		props[(byte)254] = true;
+		props[PhotonCustomValue.sceneNameKey] = map ?? string.Empty;
+		props[PhotonCustomValue.gameModeKey] = mode;
+		props[PhotonCustomValue.onlyWeaponKey] = (byte)Mathf.Clamp(onlyWeaponId, 0, 255);
+		// The server never sends the password, so a protected room carries a
+		// marker: HasPassword() is true, the text is not the real password.
+		props[PhotonCustomValue.passwordKey] = hasPassword ? "***" : string.Empty;
+		return props;
+	}
+
+	/// <summary>Id of a room from the last SRoomList, -1 when it is gone.</summary>
+	private static int ResolveRoomId(NetClient net, string roomName)
+	{
+		string name = roomName ?? string.Empty;
+		if (RoomIds.Count == 0 && net.Rooms != null)
+		{
+			for (int i = 0; i < net.Rooms.Length; i++)
+			{
+				if (!RoomIds.ContainsKey(RoomName(net.Rooms[i])))
+				{
+					RoomIds[RoomName(net.Rooms[i])] = net.Rooms[i].Id;
+				}
+			}
+		}
+		int id;
+		if (RoomIds.TryGetValue(name, out id))
+		{
+			return id;
+		}
+		// "room-<id>" is how we name rows without a server name.
+		if (name.StartsWith("room-", StringComparison.Ordinal))
+		{
+			int parsed;
+			if (int.TryParse(name.Substring(5), out parsed))
+			{
+				return parsed;
+			}
+		}
+		return -1;
 	}
 
 	/// <summary>Leaving a room is a real protocol message (CLeaveRoom).</summary>
@@ -583,6 +669,8 @@ public static class PhotonNetwork
 			return;
 		}
 		net.LeaveRoom();
+		m_roomName = string.Empty;
+		m_localMap = string.Empty;
 	}
 
 	/// <summary>Leaving the server is dropping the peer; AutoConnect brings it back.</summary>
@@ -625,37 +713,164 @@ public static class PhotonNetwork
 		return true;
 	}
 
-	// ------------------------------------------------------ not ported yet
+	// ------------------------------------------------------ rooms (v8)
 
-	/// <summary>Step 3: NetClient.CreateRoom carries name, password, mode, map and slots.</summary>
+	/// <summary>Name of the room we created or joined, reported as Room.Name.</summary>
+	private static string m_roomName;
+
+	/// <summary>Map of an offline (local session) match: no server mirrors it.</summary>
+	private static string m_localMap = string.Empty;
+
+	/// <summary>Name -> room id of the last SRoomList, used to join by name.</summary>
+	private static readonly Dictionary<string, int> RoomIds = new Dictionary<string, int>(32);
+
+	private static string StringProp(Hashtable table, string key)
+	{
+		if (table == null || !table.ContainsKey(key))
+		{
+			return string.Empty;
+		}
+		object value = table[key];
+		return (value is string) ? (string)value : string.Empty;
+	}
+
+	private static byte ByteProp(Hashtable table, string key, byte fallback)
+	{
+		if (table == null || !table.ContainsKey(key))
+		{
+			return fallback;
+		}
+		object value = table[key];
+		if (value is byte)
+		{
+			return (byte)value;
+		}
+		if (value is int)
+		{
+			return (byte)Mathf.Clamp((int)value, 0, 255);
+		}
+		return fallback;
+	}
+
+	/// <summary>PUN's short form: room with default options (TDM, current map, 12 slots).</summary>
 	public static bool CreateRoom(string roomName)
 	{
-		WarnOnce("CreateRoom", "room creation moves onto NetClient.CreateRoom in step 3, the PUN call did nothing");
-		return false;
+		RoomOptions options = new RoomOptions();
+		options.MaxPlayers = 12;
+		options.IsOpen = true;
+		options.IsVisible = true;
+		return CreateRoom(roomName, options, null);
 	}
 
+	/// <summary>
+	/// Room creation through CCreateRoom: name, password, mode, map, slots and
+	/// the only-mode weapon. In offline mode the call opens a local session
+	/// instead (tutorial, range), because a server room cannot exist there.
+	/// </summary>
 	public static bool CreateRoom(string roomName, RoomOptions roomOptions, TypedLobby typedLobby)
 	{
-		WarnOnce("CreateRoom(options)", "room creation moves onto NetClient.CreateRoom in step 3, the PUN call did nothing");
-		return false;
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		string name = string.IsNullOrEmpty(roomName) ? "room" : roomName;
+		Hashtable custom = (roomOptions == null) ? null : roomOptions.CustomRoomProperties;
+		string password = StringProp(custom, PhotonCustomValue.passwordKey);
+		byte mode = ByteProp(custom, PhotonCustomValue.gameModeKey, (byte)GameMode.TeamDeathmatch);
+		string map = StringProp(custom, PhotonCustomValue.sceneNameKey);
+		if (string.IsNullOrEmpty(map))
+		{
+			map = SceneManagerHelper.ActiveSceneName;
+		}
+		byte maxPlayers = (roomOptions == null || roomOptions.MaxPlayers == 0) ? (byte)12 : roomOptions.MaxPlayers;
+		int onlyWeapon = ByteProp(custom, PhotonCustomValue.onlyWeaponKey, 0);
+		m_roomName = name;
+		m_localMap = map;
+		if (isOfflineMode || net.LocalSession)
+		{
+			net.BeginLocalSession();
+			VlalLog.Info("[PhotonNetwork] CreateRoom('" + name + "') offline: local session, map " + map);
+			return true;
+		}
+		if (!net.IsReady)
+		{
+			WarnOnce("CreateRoom:offline", "CreateRoom while no server link is ready, nothing was sent");
+			return false;
+		}
+		net.CreateRoom(name, password, mode, map, maxPlayers, onlyWeapon);
+		return true;
 	}
 
+	/// <summary>
+	/// Join by room name: the id comes from the last SRoomList (the list the
+	/// room browser showed), then CJoinRoom carries id and password.
+	/// </summary>
 	public static bool JoinRoom(string roomName)
 	{
-		WarnOnce("JoinRoom", "joining goes through NetClient.JoinRoom(roomId, password) in step 3");
-		return false;
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		if (!net.IsReady)
+		{
+			WarnOnce("JoinRoom:offline", "JoinRoom while no server link is ready, nothing was sent");
+			return false;
+		}
+		int id = ResolveRoomId(net, roomName);
+		if (id < 0)
+		{
+			WarnOnce("JoinRoom:missing:" + roomName, "room '" + roomName + "' is not in SRoomList, ask for the list first (JoinLobby)");
+			return false;
+		}
+		// v8 checks the password on the server. The 5.0.5 UI has no password
+		// field, so a protected room answers SJoinDeny(DenyPassword) with text;
+		// sending a guessed password would be worse than the server's answer.
+		net.JoinRoom(id, string.Empty);
+		m_roomName = roomName;
+		WarnOnce("JoinRoom:password", "protected rooms need a password the 5.0.5 UI never asks for: the server answers SJoinDeny(3) and its text is shown");
+		return true;
 	}
 
+	/// <summary>Join when the room exists, create it otherwise (PUN semantics).</summary>
 	public static bool JoinOrCreateRoom(string roomName, RoomOptions roomOptions, TypedLobby typedLobby)
 	{
-		WarnOnce("JoinOrCreateRoom", "joining goes through NetClient.JoinRoom(roomId, password) in step 3");
-		return false;
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		if (net.IsReady && ResolveRoomId(net, roomName) >= 0)
+		{
+			return JoinRoom(roomName);
+		}
+		return CreateRoom(roomName, roomOptions, typedLobby);
 	}
+
+	/// <summary>v8 has no lobby state: the call only asks for the room list.</summary>
+	public static bool JoinLobby(TypedLobby typedLobby)
+	{
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		if (!net.IsReady)
+		{
+			WarnOnce("JoinLobby:offline", "JoinLobby while no server link is ready, nothing was sent");
+			return false;
+		}
+		net.RequestRooms();
+		WarnOnce("JoinLobby", "v8 has no lobby state, JoinLobby only requests the room list (CRoomList, every mode)");
+		return true;
+	}
+
+	// ------------------------------------------------------ not ported yet
 
 	public static bool RaiseEvent(byte eventCode, object eventContent, bool sendReliable, RaiseEventOptions raiseEventOptions)
 	{
-		WarnOnce("RaiseEvent", "mode events are server relayed, the PUN event path is step 3");
-		return false;
+		return PhotonEvents.Raise(eventCode, eventContent, sendReliable, raiseEventOptions);
 	}
 
 	/// <summary>
