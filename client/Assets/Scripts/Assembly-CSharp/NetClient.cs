@@ -1669,9 +1669,19 @@ public sealed class NetClient : MonoBehaviour
 	/// room is cleared locally and the socket is dropped: the server removes a
 	/// disconnected peer itself, so no ghost stays in the room and no ghost
 	/// stays on screen either.
+	///
+	/// A local session (tutorial, range) has no room and no peer answer, so
+	/// leaving it is the local branch below: it ends the session and fires Left,
+	/// which is what sends the player back to the menu — without it the exit
+	/// button and the "training completed" path did nothing at all.
 	/// </summary>
 	public void LeaveRoom()
 	{
+		if (LocalSession)
+		{
+			ApplyLeft();
+			return;
+		}
 		if (_peer == null || RoomId < 0)
 		{
 			ApplyLeft();
@@ -1751,8 +1761,17 @@ public sealed class NetClient : MonoBehaviour
 
 	private void ApplyLeft()
 	{
-		bool fireLeft = RoomId >= 0 || _leaving || Players.Count > 0;
+		// A local session is a room from the game's point of view: leaving it has
+		// to fire Left as well, and the flag itself must be dropped here, or the
+		// next room would silently ignore CInput and gameplay packets.
+		bool localSession = LocalSession;
+		bool fireLeft = RoomId >= 0 || _leaving || Players.Count > 0 || localSession;
+		LocalSession = false;
 		_leaving = false;
+		if (localSession)
+		{
+			VlalLog.Info("local session ended by leave");
+		}
 		MatchResult result = Match;
 		bool hadResult = HasMatchResult;
 		HasMatchResult = false;

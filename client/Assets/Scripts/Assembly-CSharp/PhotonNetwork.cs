@@ -157,6 +157,37 @@ public static class PhotonNetwork
 	// ---------------------------------------------------------------- players
 
 	/// <summary>
+	/// Actor number the local player owns outside a server room. Protocol v8
+	/// numbers actors inside the room; a local session (tutorial, range) has no
+	/// room and no SJoinOk, so PUN's offline actor 1 is used instead and the
+	/// view ids / isMine checks stay consistent with PhotonNetwork.Instantiate.
+	/// </summary>
+	private const ushort LocalActorId = 1;
+
+	/// <summary>
+	/// Actor number of the local player: the server roster id when a room is
+	/// joined, the offline actor in a local session, 0 when there is neither.
+	/// PhotonView.isMine, PhotonView.owner and PhotonPlayer.Find all reach the
+	/// local player through this number, so it has to be the same in one place.
+	/// </summary>
+	private static ushort EffectivePlayerId(NetClient net)
+	{
+		if (net == null)
+		{
+			return 0;
+		}
+		if (net.PlayerId > 0)
+		{
+			return net.PlayerId;
+		}
+		if (net.LocalSession)
+		{
+			return LocalActorId;
+		}
+		return 0;
+	}
+
+	/// <summary>
 	/// Local player as PUN would report it: NetClient.PlayerId plus the name
 	/// from the server roster (SPlayers), falling back to the account name.
 	/// </summary>
@@ -169,7 +200,7 @@ public static class PhotonNetwork
 			{
 				return null;
 			}
-			return Row(net, net.PlayerId, LocalName(net), null);
+			return Row(net, EffectivePlayerId(net), LocalName(net), null);
 		}
 	}
 
@@ -179,9 +210,20 @@ public static class PhotonNetwork
 		get
 		{
 			NetClient net = Net;
-			if (net == null || net.Players == null || net.Players.Count == 0)
+			if (net == null)
 			{
 				return new PhotonPlayer[0];
+			}
+			if (net.Players == null || net.Players.Count == 0)
+			{
+				// A local session has no server roster, but the game still asks
+				// for itself through PhotonPlayer.Find (PhotonView.owner,
+				// ControllerManager.Awake): the local actor is the whole roster.
+				if (!net.LocalSession)
+				{
+					return new PhotonPlayer[0];
+				}
+				return new PhotonPlayer[1] { Row(net, LocalActorId, LocalName(net), null) };
 			}
 			List<NetClient.PlayerInfo> rows = new List<NetClient.PlayerInfo>(net.Players);
 			rows.Sort(delegate(NetClient.PlayerInfo a, NetClient.PlayerInfo b)
@@ -286,6 +328,16 @@ public static class PhotonNetwork
 				}
 			}
 		}
+		if (!string.IsNullOrEmpty(net.AccountName))
+		{
+			return net.AccountName;
+		}
+		// Local session: no SPlayers row exists and the socket may never have
+		// been up, so the offline profile is the only source of a name.
+		if (net.LocalSession && AccountManager.instance != null && AccountManager.instance.Data != null)
+		{
+			return AccountManager.instance.Data.AccountName;
+		}
 		return net.AccountName;
 	}
 
@@ -306,7 +358,7 @@ public static class PhotonNetwork
 
 	private static PhotonPlayer Row(NetClient net, ushort id, string name, NetClient.PlayerInfo row)
 	{
-		bool isLocal = net != null && id == net.PlayerId;
+		bool isLocal = net != null && id == EffectivePlayerId(net);
 		string account = isLocal ? AccountManager.PlayerID : string.Empty;
 		if (row == null)
 		{
@@ -317,7 +369,7 @@ public static class PhotonNetwork
 
 	private static PhotonPlayer Row(NetClient net, ushort id, string name, NetClient.PlayerInfo row, byte team, bool alive, int kills, int deaths, int level, string clan, string accountId)
 	{
-		bool isLocal = net != null && id == net.PlayerId;
+		bool isLocal = net != null && id == EffectivePlayerId(net);
 		PhotonPlayer player = new PhotonPlayer(isLocal, id, name ?? string.Empty);
 				int ping = 0;
 		if (isLocal && net != null)
@@ -746,9 +798,15 @@ public static class PhotonNetwork
 		{
 			return;
 		}
+		// The PUN callbacks (OnLeftRoom among them) are delivered synchronously
+		// inside this call, and they still have to see the offline flag:
+		// GameManager picks the menu path by it. Clearing the flag afterwards is
+		// what returns the client to the online menu — a stale true would turn
+		// the next CreateRoom into another local session.
 		net.LeaveRoom();
 		m_roomName = string.Empty;
 		m_localMap = string.Empty;
+		isOfflineMode = false;
 	}
 
 	/// <summary>Leaving the server is dropping the peer; AutoConnect brings it back.</summary>
@@ -976,9 +1034,11 @@ public static class PhotonNetwork
 	{
 		NetClient net = Net;
 		int actor = actorId;
-		if (actor <= 0 && net != null)
+		if (actor <= 0)
 		{
-			actor = net.PlayerId;
+			// Same rule as PhotonNetwork.player: the roster id in a room, the
+			// offline actor in a local session.
+			actor = EffectivePlayerId(net);
 		}
 		if (actor <= 0)
 		{
@@ -1018,7 +1078,15 @@ public static class PhotonNetwork
 		instance.name = prefabName;
 		PhotonView view = instance.GetComponent<PhotonView>();
 		NetClient net = Net;
-		int actor = (net != null && net.PlayerId > 0) ? net.PlayerId : 1;
+		// The owner has to be the actor PhotonNetwork.player reports, otherwise
+		// PhotonView.isMine answers false for the local object: a local session
+		// has no server roster and no PlayerId, so it falls back to the offline
+		// actor instead of a bare 1 that player never carries.
+		int actor = EffectivePlayerId(net);
+		if (actor <= 0)
+		{
+			actor = LocalActorId;
+		}
 		if (view != null)
 		{
 			int id = AllocateViewID(actor);

@@ -35,12 +35,13 @@ case "$MODE" in
   check)     METHOD="BSBuild.Check";           LOG="$LOG_DIR/build-check-$TS.log" ;;
   configure) METHOD="BSBuild.ConfigureAndroid"; LOG="$LOG_DIR/build-configure-$TS.log" ;;
   build)     METHOD="BSBuild.BuildAndroid";     LOG="$LOG_DIR/build-android-$TS.log" ;;
-  *) echo "unknown mode: $MODE (use: check | configure | build)" >&2; exit 64 ;;
+  offline-check) METHOD="BSOfflineFacade.Run"; LOG="$LOG_DIR/offline-check-$TS.log" ;;
+  *) echo "unknown mode: $MODE (use: check | configure | build | offline-check)" >&2; exit 64 ;;
 esac
 
 echo "== mode=$MODE method=$METHOD log=$LOG"
 
-if [ "$MODE" != "check" ]; then
+if [ "$MODE" != "check" ] && [ "$MODE" != "offline-check" ]; then
   missing=0
   [ -f "$KEYSTORE" ] || { echo "MISSING keystore: $KEYSTORE" >&2; missing=1; }
   [ -f "$PASSFILE" ] || { echo "MISSING password file: $PASSFILE" >&2; missing=1; }
@@ -75,7 +76,7 @@ code=$?
 end=$(date +%s)
 
 echo "== unity exit=$code elapsed=$((end - start))s log=$LOG"
-grep -E "BSCONFIG|BSSIGN|BSCHECK|BSBUILD (target|result|apk)" "$LOG" | tail -30
+grep -E "BSCONFIG|BSSIGN|BSCHECK|BSOFFLINE|BSBUILD (target|result|apk)" "$LOG" | tail -40
 
 if [ "$code" -ne 0 ]; then echo "BUILD FAILED (unity exit $code), see $LOG" >&2; exit "$code"; fi
 if [ "$MODE" != "build" ]; then exit 0; fi

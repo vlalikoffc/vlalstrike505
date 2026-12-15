@@ -319,16 +319,10 @@ public class UIGameManager : MonoBehaviour
 	[SkipRename]
 	public void OnExitServer()
 	{
-		// CLeaveRoom on the transport itself: the room, the roster and the tick
-		// state all live in NetClient, so leaving through the facade would only
-		// repeat the same call with an extra log line.
-		NetClient client = NetClient.Instance;
-		if (client != null && client.RoomId >= 0)
-		{
-			client.EndLocalSession();
-			client.LeaveRoom();
-			return;
-		}
+		// One exit for both cases: NetClient.LeaveRoom sends CLeaveRoom in a room
+		// and ends a local session (tutorial, range) locally, where the answer is
+		// the Left event GameManager turns into the menu load. The facade call
+		// also clears the room name and map it keeps for PhotonNetwork.room.
 		PhotonNetwork.LeaveRoom();
 	}
 }

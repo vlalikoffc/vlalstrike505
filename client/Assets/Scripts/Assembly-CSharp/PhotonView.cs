@@ -151,7 +151,16 @@ public class PhotonView : Photon.MonoBehaviour
 	{
 		get
 		{
-			return ownerId == PhotonNetwork.player.ID || (!isOwnerActive && PhotonNetwork.isMasterClient);
+			// The owner is always compared to PhotonNetwork.player, which in a
+			// local session (tutorial, range) reports the offline actor that
+			// PhotonNetwork.Instantiate wrote into ownerId. No master client
+			// exists in v8, so the second half only matters online.
+			PhotonPlayer self = PhotonNetwork.player;
+			if (self == null)
+			{
+				return false;
+			}
+			return ownerId == self.ID || (!isOwnerActive && PhotonNetwork.isMasterClient);
 		}
 	}
 
