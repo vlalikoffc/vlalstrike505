@@ -150,8 +150,15 @@ public static class PhotonEvents
 		hooked = true;
 		net.ChatReceived += OnChat;
 		net.ModeEvent += OnModeEvent;
+		net.ServerInfoUpdated += OnServerInfo;
 		PhotonViewFeedDriver.Ensure();
 		VlalLog.Info("[PhotonEvents] hooked: SEvent kinds 1..7 stay with NetPlayers, 8..20 go to OnEventCall");
+	}
+
+	/// <summary>SServerInfo is the only server clock in v8: anchor it once per handshake.</summary>
+	private static void OnServerInfo(NetClient.ServerInfo info)
+	{
+		PhotonNetwork.NoteServerClock(info.Now);
 	}
 
 	// ---------------------------------------------------------------- incoming

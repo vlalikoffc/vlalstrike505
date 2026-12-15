@@ -74,6 +74,19 @@ public static class PhotonNetwork
 
 	public static string gameVersion { get; set; }
 
+	/// <summary>
+	/// Wire version the client speaks. PUN's gameVersion is part of the
+	/// handshake; here CHello carries NetProtocol.Version, so an unset value
+	/// reports that number instead of an empty string.
+	/// </summary>
+	public static string ProtocolVersionText
+	{
+		get
+		{
+			return NetProtocol.Version.ToString();
+		}
+	}
+
 	private static bool isOfflineMode;
 	private static bool m_automaticallySyncScene;
 	private static bool m_autoCleanUpPlayerObjects;
@@ -85,6 +98,11 @@ public static class PhotonNetwork
 	private static bool m_enableLobbyStatistics;
 
 	private static readonly HashSet<string> WarnedMembers = new HashSet<string>();
+
+	// Server clock anchor from SServerInfo (uptime in whole seconds).
+	private static long m_serverClockAtInfo;
+	private static float m_serverClockLocal;
+	private static bool m_hasServerClock;
 
 	/// <summary>
 	/// Exactly one warning per member: the facade has a hole, the log says it
@@ -235,7 +253,15 @@ public static class PhotonNetwork
 		set
 		{
 			m_playerName = value;
-			WarnOnce("playerName.set", "kept locally; renaming goes through NetClient.SetName in step 2");
+			NetClient net = Net;
+			if (net != null && net.IsReady)
+			{
+				// CSetName; a name shorter than the protocol allows is refused
+				// by NetClient.NameDenied with the same text the server would use.
+				net.SetName(value);
+				return;
+			}
+			WarnOnce("playerName.set", "stored locally; the rename is sent with the next CSetName after the handshake");
 		}
 	}
 
@@ -422,17 +448,34 @@ public static class PhotonNetwork
 	}
 
 	/// <summary>
-	/// Milliseconds. NetClient keeps no server clock (SPong carries only the
-	/// echo), so this is local milliseconds since startup: good for deltas,
-	/// not comparable with the server timeline.
+	/// Server timeline in milliseconds.
+	///
+	/// SServerInfo carries Now: the server's uptime in whole seconds at the
+	/// moment of the handshake. That anchor plus local elapsed time gives a
+	/// clock the whole room shares to second precision, which is what the round
+	/// timers compare against. Without the handshake the local stopwatch is
+	/// used and the fallback is logged once.
 	/// </summary>
 	public static int ServerTimestamp
 	{
 		get
 		{
-			WarnOnce("ServerTimestamp", "no server clock in protocol v8, using local milliseconds since startup");
-			return (int)(Time.realtimeSinceStartup * 1000.0);
+			if (!m_hasServerClock)
+			{
+				WarnOnce("ServerTimestamp", "no SServerInfo yet, using local milliseconds since startup");
+				return (int)(Time.realtimeSinceStartup * 1000.0);
+			}
+			double seconds = m_serverClockAtInfo + (Time.realtimeSinceStartup - m_serverClockLocal);
+			return (int)(seconds * 1000.0);
 		}
+	}
+
+	/// <summary>Called when SServerInfo lands: the only server clock v8 exposes.</summary>
+	internal static void NoteServerClock(long serverSeconds)
+	{
+		m_serverClockAtInfo = serverSeconds;
+		m_serverClockLocal = Time.realtimeSinceStartup;
+		m_hasServerClock = true;
 	}
 
 	/// <summary>Same clock as ServerTimestamp, expressed in seconds like PUN's time.</summary>
@@ -888,20 +931,175 @@ public static class PhotonNetwork
 		PhotonRpc.Send(methodName, parameters);
 	}
 
+	/// <summary>
+	/// Allocates a view id for an actor: actorId * ViewIdStride + index, first
+	/// index that is free in the local registry (1..999). The server has no
+	/// view-id message, so the client allocates from this rule and every peer
+	/// derives the owner from the id the same way.
+	/// </summary>
+	public static int AllocateViewID(int actorId)
+	{
+		NetClient net = Net;
+		int actor = actorId;
+		if (actor <= 0 && net != null)
+		{
+			actor = net.PlayerId;
+		}
+		if (actor <= 0)
+		{
+			WarnOnce("AllocateViewID:actor", "no actor id yet (server roster not received), view id not allocated");
+			return 0;
+		}
+		for (int index = 1; index <= NetPeerBridge.MaxViewIndex; index++)
+		{
+			int candidate = actor * NetPeerBridge.ViewIdStride + index;
+			if (networkingPeer.GetPhotonView(candidate) == null)
+			{
+				return candidate;
+			}
+		}
+		UnityEngine.Debug.LogError("[PhotonNetwork] actor " + actor + " used all " + NetPeerBridge.MaxViewIndex + " view ids");
+		VlalLog.Info("[PhotonNetwork] AllocateViewID: actor " + actor + " exhausted its view id range");
+		return 0;
+	}
+
+	/// <summary>
+	/// Local instantiation under a network view id.
+	///
+	/// Protocol v8 spawns players from the server roster (SPlayers), so there is
+	/// no "spawn this object for everyone" message: the call creates the prefab
+	/// locally (the only caller is GameManager spawning the local
+	/// Player/ControllerManager) and gives it a view id, which is what PUN did
+	/// on the owner side as well.
+	/// </summary>
 	public static GameObject Instantiate(string prefabName, Vector3 position, Quaternion rotation, int group)
 	{
-		WarnOnce("Instantiate", "network objects are spawned by NetPlayers, Instantiate over the wire is step 3");
+		GameObject prefab = LoadPrefab(prefabName);
+		if (prefab == null)
+		{
+			return null;
+		}
+		GameObject instance = UnityEngine.Object.Instantiate(prefab, position, rotation);
+		instance.name = prefabName;
+		PhotonView view = instance.GetComponent<PhotonView>();
+		NetClient net = Net;
+		int actor = (net != null && net.PlayerId > 0) ? net.PlayerId : 1;
+		if (view != null)
+		{
+			int id = AllocateViewID(actor);
+			if (id == 0)
+			{
+				UnityEngine.Object.Destroy(instance);
+				return null;
+			}
+			view.viewID = id;
+			view.ownerId = actor;
+		}
+		else
+		{
+			WarnOnce("Instantiate:noview:" + prefabName, "prefab '" + prefabName + "' has no PhotonView, instantiated as a plain local object");
+		}
+		return instance;
+	}
+
+	private static GameObject LoadPrefab(string prefabName)
+	{
+		if (string.IsNullOrEmpty(prefabName))
+		{
+			WarnOnce("Instantiate:noname", "Instantiate without a prefab name");
+			return null;
+		}
+		GameObject prefab = Resources.Load<GameObject>(prefabName);
+		if (prefab != null)
+		{
+			return prefab;
+		}
+		string lower = prefabName.ToLowerInvariant();
+		if (!string.Equals(lower, prefabName, StringComparison.Ordinal))
+		{
+			prefab = Resources.Load<GameObject>(lower);
+			if (prefab != null)
+			{
+				WarnOnce("Instantiate:case:" + prefabName, "prefab '" + prefabName + "' is stored as '" + lower + "' in Resources");
+				return prefab;
+			}
+		}
+		WarnOnce("Instantiate:missing:" + prefabName, "prefab '" + prefabName + "' is not in Resources");
+		UnityEngine.Debug.LogError("[PhotonNetwork] Instantiate: prefab '" + prefabName + "' not found in Resources");
 		return null;
 	}
 
-	public static void RemoveRPCs(PhotonPlayer player)
+	/// <summary>Destroys a local object; remote-owned views belong to the server roster.</summary>
+	public static void Destroy(PhotonView targetView)
 	{
-		WarnOnce("RemoveRPCs", "PUN buffered RPCs do not exist, events are not relayed yet");
+		if (targetView == null)
+		{
+			return;
+		}
+		NetClient net = Net;
+		if (net != null && targetView.ownerId != 0 && targetView.ownerId != net.PlayerId)
+		{
+			WarnOnce("Destroy:remote", "view " + targetView.viewID + " belongs to actor " + targetView.ownerId + "; v8 removes remote objects only when the roster says so, the local copy stays");
+			return;
+		}
+		networkingPeer.LocalCleanPhotonView(targetView);
+		UnityEngine.Object.Destroy(targetView.gameObject);
 	}
 
+	public static void Destroy(GameObject targetGo)
+	{
+		if (targetGo == null)
+		{
+			return;
+		}
+		PhotonView view = targetGo.GetComponent<PhotonView>();
+		if (view != null)
+		{
+			Destroy(view);
+			return;
+		}
+		UnityEngine.Object.Destroy(targetGo);
+	}
+
+	/// <summary>v8 relays no buffered RPCs, so a per-actor RPC buffer does not exist.</summary>
+	public static void RemoveRPCs(PhotonPlayer player)
+	{
+		WarnOnce("RemoveRPCs", "v8 has no buffered RPCs, nothing to remove for actor " + (player == null ? "?" : player.ID.ToString()));
+	}
+
+	/// <summary>Removes the local copies of the views an actor owns (level change, disconnect).</summary>
 	public static void DestroyPlayerObjects(PhotonPlayer player)
 	{
-		WarnOnce("DestroyPlayerObjects", "network objects are owned by NetPlayers, the PUN destroy path is step 3");
+		if (player == null)
+		{
+			WarnOnce("DestroyPlayerObjects:null", "DestroyPlayerObjects without a player");
+			return;
+		}
+		NetClient net = Net;
+		if (net != null && player.ID != net.PlayerId)
+		{
+			WarnOnce("DestroyPlayerObjects:remote", "actor " + player.ID + " is not local; v8 removes remote objects from the roster");
+			return;
+		}
+		List<PhotonView> doomed = new List<PhotonView>();
+		foreach (PhotonView view in networkingPeer.Views)
+		{
+			if (view != null && view.ownerId == player.ID)
+			{
+				doomed.Add(view);
+			}
+		}
+		for (int i = 0; i < doomed.Count; i++)
+		{
+			PhotonView view = doomed[i];
+			if (view == null)
+			{
+				continue;
+			}
+			networkingPeer.LocalCleanPhotonView(view);
+			UnityEngine.Object.Destroy(view.gameObject);
+		}
+		VlalLog.Info("[PhotonNetwork] DestroyPlayerObjects(" + player.ID + "): " + doomed.Count + " local view(s) removed");
 	}
 
 	public static bool CloseConnection(PhotonPlayer kickPlayer)

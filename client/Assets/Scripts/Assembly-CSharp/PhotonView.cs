@@ -95,7 +95,10 @@ public class PhotonView : Photon.MonoBehaviour
 		set
 		{
 			bool flag = didAwake && viewIdField == 0;
-			ownerId = value / PhotonNetwork.MAX_VIEW_IDS;
+			// Our id space: viewID = actorId * ViewIdStride + index, see
+			// NetPeerBridge.ViewIdStride and PROGRESS-F52.md. PUN's own
+			// MAX_VIEW_IDS (100) cannot carry the server's player ids.
+			ownerId = value / NetPeerBridge.ViewIdStride;
 			viewIdField = value;
 			if (flag)
 			{
@@ -140,7 +143,7 @@ public class PhotonView : Photon.MonoBehaviour
 	{
 		get
 		{
-			return viewIdField / PhotonNetwork.MAX_VIEW_IDS;
+			return viewIdField / NetPeerBridge.ViewIdStride;
 		}
 	}
 
