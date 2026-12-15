@@ -349,6 +349,7 @@ public sealed class Room
         }
 
         LastActivity = now;
+        BroadcastScore();
         SendPlayers();
     }
 
@@ -625,6 +626,7 @@ public sealed class Room
             }
             BroadcastRound("Infestation will start in 20 seconds");
         }
+        BroadcastScore();
         SendPlayers();
     }
 
@@ -681,6 +683,7 @@ public sealed class Room
 
         LastMessage = message;
         BroadcastRound(message);
+        BroadcastScore();
         SendPlayers();
     }
 
@@ -689,6 +692,7 @@ public sealed class Room
         ScoreBlue = 0;
         ScoreRed = 0;
         _matchOver = false;
+        BroadcastScore();
 
         MapData next = PickNextMap();
         if (!ReferenceEquals(next, Map))
@@ -1503,6 +1507,7 @@ public sealed class Room
             {
                 if (killer.Team == 1) ScoreBlue++;
                 else if (killer.Team == 2) ScoreRed++;
+                BroadcastScore();
             }
         }
 
@@ -1967,6 +1972,27 @@ public sealed class Room
         w.Put((ushort)ScoreRed);
         w.Put(MathF.Max(0f, RoundTimer));
         w.Put(message);
+        Broadcast(w.CopyData(), DeliveryMethod.ReliableOrdered);
+    }
+
+    /// <summary>
+    /// SEvent/EScoreUpdate (kind 15): the round score in the exact shape the
+    /// 5.0.5 client already decodes in GameManager.PhotonUpdateScore —
+    /// u8 maxScore, u8 blue, u8 red. Only the two modes whose score the
+    /// server owns (TDM 0 and Zombie 7) get the event; the other 19 modes
+    /// have no server score yet (F6), so they get nothing instead of a lie.
+    /// </summary>
+    private void BroadcastScore()
+    {
+        if (Mode != GameMode.TeamDeathmatch && Mode != GameMode.ZombieSurvival) return;
+        int max = Mode == GameMode.TeamDeathmatch ? TdmMaxScore : ZombieMaxScore;
+
+        NetDataWriter w = new();
+        w.Put(Protocol.SEvent);
+        w.Put(Protocol.EScoreUpdate);
+        w.Put((byte)Math.Clamp(max, 0, 255));
+        w.Put((byte)Math.Clamp(ScoreBlue, 0, 255));
+        w.Put((byte)Math.Clamp(ScoreRed, 0, 255));
         Broadcast(w.CopyData(), DeliveryMethod.ReliableOrdered);
     }
 
