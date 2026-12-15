@@ -90,6 +90,38 @@ public class CameraManager : MonoBehaviour
 
 	private static CameraManager instance;
 
+	/// <summary>
+	/// A scene can be opened without a CameraManager (the shooting range has one,
+	/// but a stripped map or a test scene may not). Every static camera switch
+	/// used to throw a NullReferenceException on <c>instance</c>; now the call is
+	/// dropped with one warning instead of killing the scene script that made it.
+	/// </summary>
+	private static bool HasInstance()
+	{
+		if (instance != null)
+		{
+			return true;
+		}
+		if (!missingInstanceLogged)
+		{
+			missingInstanceLogged = true;
+			Debug.LogWarning("[CameraManager] no CameraManager in this scene, camera call ignored");
+		}
+		return false;
+	}
+
+	private static bool missingInstanceLogged;
+
+	/// <summary>Skybox camera parent, null when the scene has no SkyboxManager.</summary>
+	private static void ResetSkyboxCamera()
+	{
+		Transform parent = SkyboxManager.GetCameraParent();
+		if (parent != null)
+		{
+			parent.localEulerAngles = Vector3.zero;
+		}
+	}
+
 	private void Awake()
 	{
 		instance = this;
@@ -173,6 +205,10 @@ public class CameraManager : MonoBehaviour
 
 	public static void ActiveDeadCamera(Vector3 position, Vector3 rotation, Vector3 force)
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		DeactiveAll();
 		instance.SelectCameraType = CameraType.Dead;
 		instance.cachedTransform.gameObject.SetActive(true);
@@ -184,11 +220,15 @@ public class CameraManager : MonoBehaviour
 		instance.cachedRigidbody.AddForce(force);
 		instance.cachedRigidbody.AddRelativeForce(force);
 		LODObject.Target = instance.cachedTransform;
-		SkyboxManager.GetCameraParent().localEulerAngles = Vector3.zero;
+		ResetSkyboxCamera();
 	}
 
 	public static void DeactiveDeadCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		if (instance.SelectCameraType == CameraType.Dead)
 		{
 			instance.SelectCameraType = CameraType.None;
@@ -200,16 +240,24 @@ public class CameraManager : MonoBehaviour
 
 	public static void ActiveSpectateCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		DeactiveAll();
 		instance.SelectCameraType = CameraType.Spectate;
 		instance.cachedTransform.gameObject.SetActive(true);
 		instance.UpdateSelectPlayers();
 		LODObject.Target = instance.cachedTransform;
-		SkyboxManager.GetCameraParent().localEulerAngles = Vector3.zero;
+		ResetSkyboxCamera();
 	}
 
 	public static void DeactiveSpectateCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		if (instance.SelectCameraType == CameraType.Spectate)
 		{
 			instance.SelectCameraType = CameraType.None;
@@ -219,18 +267,48 @@ public class CameraManager : MonoBehaviour
 
 	public static void ActiveStaticCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		DeactiveAll();
 		instance.SelectCameraType = CameraType.Static;
 		instance.cachedTransform.gameObject.SetActive(true);
-		Transform transform = GameObject.FindGameObjectWithTag("StaticPoint").transform;
-		instance.cachedTransform.position = transform.position;
-		instance.cachedTransform.rotation = transform.rotation;
+		// The tag lookup throws when the tag is not defined in the project and
+		// returns null when the map has no StaticPoint, so both are handled: the
+		// camera still turns on and keeps the player's view instead of dying.
+		Transform point = null;
+		try
+		{
+			GameObject marked = GameObject.FindGameObjectWithTag("StaticPoint");
+			if (marked != null)
+			{
+				point = marked.transform;
+			}
+		}
+		catch (UnityException error)
+		{
+			Debug.LogWarning("[CameraManager] StaticPoint tag is not defined: " + error.Message);
+		}
+		if (point != null)
+		{
+			instance.cachedTransform.position = point.position;
+			instance.cachedTransform.rotation = point.rotation;
+		}
+		else
+		{
+			Debug.LogWarning("[CameraManager] no StaticPoint in this scene, the static camera stays where it is");
+		}
 		LODObject.Target = instance.cachedTransform;
-		SkyboxManager.GetCameraParent().localEulerAngles = Vector3.zero;
+		ResetSkyboxCamera();
 	}
 
 	public static void DeactiveStaticCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		if (instance.SelectCameraType == CameraType.Static)
 		{
 			instance.SelectCameraType = CameraType.None;
@@ -240,6 +318,10 @@ public class CameraManager : MonoBehaviour
 
 	public static void ActiveFlyCamera(Vector3 position, Vector3 rotation)
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		DeactiveAll();
 		instance.SelectCameraType = CameraType.Fly;
 		instance.cachedTransform.gameObject.SetActive(true);
@@ -248,11 +330,15 @@ public class CameraManager : MonoBehaviour
 		instance.cachedTransform.position = position;
 		instance.cachedTransform.eulerAngles = rotation;
 		LODObject.Target = instance.cachedTransform;
-		SkyboxManager.GetCameraParent().localEulerAngles = Vector3.zero;
+		ResetSkyboxCamera();
 	}
 
 	public static void DeactiveFlyCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		if (instance.SelectCameraType == CameraType.Fly)
 		{
 			instance.SelectCameraType = CameraType.None;
@@ -264,22 +350,39 @@ public class CameraManager : MonoBehaviour
 
 	public static void ActiveThirdPersonCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		DeactiveAll();
 		instance.SelectCameraType = CameraType.ThirdPerson;
 		instance.cachedTransform.gameObject.SetActive(true);
+		if (PlayerInput.instance == null)
+		{
+			Debug.LogWarning("[CameraManager] third person camera needs a player, none spawned");
+			ResetSkyboxCamera();
+			return;
+		}
 		PlayerInput.instance.PlayerCamera.gameObject.SetActive(false);
 		instance.thirdPerson.point = PlayerInput.instance.PlayerTransform;
 		LODObject.Target = instance.cachedTransform;
-		SkyboxManager.GetCameraParent().localEulerAngles = Vector3.zero;
+		ResetSkyboxCamera();
 	}
 
 	public static void DeactiveThirdPersonCamera()
 	{
+		if (!HasInstance())
+		{
+			return;
+		}
 		if (instance.SelectCameraType == CameraType.ThirdPerson)
 		{
 			instance.SelectCameraType = CameraType.None;
 			instance.cachedTransform.gameObject.SetActive(false);
-			PlayerInput.instance.PlayerCamera.gameObject.SetActive(true);
+			if (PlayerInput.instance != null)
+			{
+				PlayerInput.instance.PlayerCamera.gameObject.SetActive(true);
+			}
 		}
 	}
 
@@ -294,6 +397,14 @@ public class CameraManager : MonoBehaviour
 
 	public static Transform GetActiveCamera()
 	{
+		if (instance == null)
+		{
+			if (PlayerInput.instance == null || PlayerInput.instance.FPCamera == null)
+			{
+				return null;
+			}
+			return PlayerInput.instance.FPCamera.Transform;
+		}
 		if (instance.SelectCameraType == CameraType.None)
 		{
 			if (PlayerInput.instance == null)

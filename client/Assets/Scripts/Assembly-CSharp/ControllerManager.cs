@@ -23,22 +23,39 @@ public class ControllerManager : PunBehaviour, IPunObservable
 	private void Awake()
 	{
 		PhotonClassesManager.Add(this);
-		base.name = base.photonView.owner.NickName;
-		if (!base.photonView.isMine)
+		// Ported guard of 3.7.0 (ControllerManager.Awake there): a clone owns no
+		// view id until PhotonNetwork.Instantiate has written it, and a roster that
+		// has not arrived has no row for that id, so owner is legitimately null at
+		// this point. Without the guard the tutorial and the range died here with a
+		// NullReferenceException and the player never got its controls.
+		PhotonView selfView = base.photonView;
+		PhotonPlayer viewOwner = (selfView != null) ? selfView.owner : null;
+		bool isLocalView = (selfView == null) || selfView.isMine;
+		if (viewOwner != null)
+		{
+			base.name = viewOwner.NickName;
+		}
+		VlalLog.Info("[Controller] awake view=" + ((selfView == null) ? 0 : selfView.viewID) +
+			" owner=" + ((selfView == null) ? -1 : selfView.ownerId) +
+			" mine=" + isLocalView +
+			" ownerName=" + ((viewOwner == null) ? "<none>" : viewOwner.NickName) +
+			" local=" + ((PhotonNetwork.player == null) ? -1 : PhotonNetwork.player.ID));
+		if (!isLocalView)
 		{
 			ControllerList.Add(this);
 		}
 		ControllerList.RemoveAll((ControllerManager item) => item == null);
-		if (base.photonView.isMine)
+		if (isLocalView)
 		{
 			PlayerTransform = Utils.AddChild(GameSettings.instance.PlayerController, base.transform).transform;
 			PlayerInput = PlayerTransform.GetComponent<PlayerInput>();
 			return;
 		}
+		int ownerId = (selfView == null) ? 0 : selfView.ownerId;
 		PlayerTransform = Utils.AddChild(GameSettings.instance.PlayerSkin, base.transform).transform;
 		PlayerSkin = PlayerTransform.GetComponent<PlayerSkin>();
-		PlayerSkin.PlayerRagdoll = Utils.AddChild(GameSettings.instance.PlayerRagdoll, base.transform, new Vector3((int)nValue.int0, 2000f, base.photonView.ownerId)).GetComponent<RagdollObject>();
-		PlayerSkin.PlayerRagdoll.defaultPosition = new Vector3((int)nValue.int0, 2000f, base.photonView.ownerId);
+		PlayerSkin.PlayerRagdoll = Utils.AddChild(GameSettings.instance.PlayerRagdoll, base.transform, new Vector3((int)nValue.int0, 2000f, ownerId)).GetComponent<RagdollObject>();
+		PlayerSkin.PlayerRagdoll.defaultPosition = new Vector3((int)nValue.int0, 2000f, ownerId);
 	}
 
 	public override void OnPhotonPlayerConnected(PhotonPlayer playerConnect)

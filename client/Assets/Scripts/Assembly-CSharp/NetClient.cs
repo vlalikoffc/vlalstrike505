@@ -928,6 +928,11 @@ public sealed class NetClient : MonoBehaviour
 		ServerName = serverName;
 		ServerVersion = version;
 		HasProfile = true;
+		// SHello is the proof that a real server answered: the account is no
+		// longer the offline placeholder, so the online doors (Play, create,
+		// join) open again. Without this the client stayed "offline build"
+		// forever and the Play button only showed a toast.
+		AccountManager.AttachOnlineAccount(AccountId, AccountName);
 
 		CurrentState = State.Ready;
 		_reconnectDelay = 1f;
@@ -1467,6 +1472,7 @@ public sealed class NetClient : MonoBehaviour
 	private void HandleNameOk(NetPacketReader reader)
 	{
 		AccountName = reader.GetString();
+		AccountManager.AttachOnlineAccount(AccountId, AccountName);
 		Debug.Log("[Net] name accepted: " + AccountName);
 		Action<string> handler = NameAccepted;
 		if (handler != null)

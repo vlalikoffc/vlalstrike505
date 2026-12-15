@@ -251,6 +251,16 @@ public class Logo : PunBehaviour
 	{
 		AccountManager.EnsureOfflineProfile();
 		PhotonClassesManager.Add(this);
+		// 3.7.0 set the offline identity explicitly (playerName + SetPlayerID with
+		// the offline id). In the 5.0.5 facade a local session already owns offline
+		// actor 1 and PhotonNetwork.player reads the profile name, so nothing has
+		// to be pushed. The name is only written while no server is up: the setter
+		// sends CSetName on a live link, and leaving a room does not close the
+		// socket, so pushing it would rename a real account to "Player12345".
+		if (!PhotonNetwork.connected)
+		{
+			PhotonNetwork.playerName = AccountManager.OfflineNickname;
+		}
 		NetClient.Ensure().BeginLocalSession();
 		PhotonNetwork.offlineMode = true;
 		LevelManager.LoadLevel(Utils.XOR("YvAVO4QXlIA9LJl9"));

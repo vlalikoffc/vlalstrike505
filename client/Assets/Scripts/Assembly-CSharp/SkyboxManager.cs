@@ -66,12 +66,17 @@ public class SkyboxManager : MonoBehaviour
 
 	public static Transform GetCamera()
 	{
-		return instance.SkyboxCamera;
+		return (instance == null) ? null : instance.SkyboxCamera;
 	}
 
+	/// <summary>
+	/// Null when the scene has no SkyboxManager at all (or it has no parent set):
+	/// the camera switches call this after every move, and a missing skybox must
+	/// not turn a working camera into a NullReferenceException.
+	/// </summary>
 	public static Transform GetCameraParent()
 	{
-		return instance.SkyboxCameraParent;
+		return (instance == null) ? null : instance.SkyboxCameraParent;
 	}
 
 	private void SetTimeDay(string command, object value)

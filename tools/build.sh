@@ -5,6 +5,8 @@
 #   tools/build.sh            # full Android build (IL2CPP, ARMv7 + ARM64)
 #   tools/build.sh check      # BSBuild.Check only: target support, no writes
 #   tools/build.sh configure  # write PlayerSettings via API, no build
+#   BS505_OFFLINE_ENTRY=logo-tutorial tools/build.sh offline-scene
+#                             # play-mode proof of one offline entry (tutorial/range)
 #
 # Signing: the owner key must exist outside the repository:
 #   ~/.keys/byvlal.jks   (private key, chmod 600)
@@ -36,12 +38,13 @@ case "$MODE" in
   configure) METHOD="BSBuild.ConfigureAndroid"; LOG="$LOG_DIR/build-configure-$TS.log" ;;
   build)     METHOD="BSBuild.BuildAndroid";     LOG="$LOG_DIR/build-android-$TS.log" ;;
   offline-check) METHOD="BSOfflineFacade.Run"; LOG="$LOG_DIR/offline-check-$TS.log" ;;
-  *) echo "unknown mode: $MODE (use: check | configure | build | offline-check)" >&2; exit 64 ;;
+  offline-scene) METHOD="BSOfflineScene.Run"; LOG="$LOG_DIR/offline-${BS505_OFFLINE_ENTRY:-logo-tutorial}-$TS.log" ;;
+  *) echo "unknown mode: $MODE (use: check | configure | build | offline-check | offline-scene)" >&2; exit 64 ;;
 esac
 
 echo "== mode=$MODE method=$METHOD log=$LOG"
 
-if [ "$MODE" != "check" ] && [ "$MODE" != "offline-check" ]; then
+if [ "$MODE" != "check" ] && [ "$MODE" != "offline-check" ] && [ "$MODE" != "offline-scene" ]; then
   missing=0
   [ -f "$KEYSTORE" ] || { echo "MISSING keystore: $KEYSTORE" >&2; missing=1; }
   [ -f "$PASSFILE" ] || { echo "MISSING password file: $PASSFILE" >&2; missing=1; }
@@ -76,7 +79,7 @@ code=$?
 end=$(date +%s)
 
 echo "== unity exit=$code elapsed=$((end - start))s log=$LOG"
-grep -E "BSCONFIG|BSSIGN|BSCHECK|BSOFFLINE|BSBUILD (target|result|apk)" "$LOG" | tail -40
+grep -E "BSCONFIG|BSSIGN|BSCHECK|BSOFFLINE|OFFSCENE|BSBUILD (target|result|apk)" "$LOG" | tail -60
 
 if [ "$code" -ne 0 ]; then echo "BUILD FAILED (unity exit $code), see $LOG" >&2; exit "$code"; fi
 if [ "$MODE" != "build" ]; then exit 0; fi

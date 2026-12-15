@@ -32,6 +32,17 @@ public class mPhotonSettings : PunBehaviour
 		{
 			return false;
 		}
+		// The offline flag is cleared by the server handshake (SHello). While the
+		// link is still coming up the honest text is "connecting", not "offline
+		// build": a player who taps Play in that second must not be told that the
+		// build has no multiplayer.
+		NetClient client = NetClient.Instance;
+		if (client != null && (client.CurrentState == NetClient.State.Authenticating ||
+			client.CurrentState == NetClient.State.Connecting || client.CurrentState == NetClient.State.Searching || client.CurrentState == NetClient.State.Reconnecting))
+		{
+			UIToast.Show(Localization.Get("Connecting") + "...");
+			return true;
+		}
 		UIToast.Show("Online multiplayer is unavailable in this offline build.");
 		return true;
 	}

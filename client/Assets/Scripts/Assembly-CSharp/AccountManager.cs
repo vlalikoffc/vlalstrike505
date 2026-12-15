@@ -29,7 +29,22 @@ public class AccountManager : MonoBehaviour
 
 	public static AccountManager instance;
 
-	public static bool IsOfflineProfile { get; private set; }
+	/// <summary>
+	/// True while the client has no account confirmed by a server: the local
+	/// placeholder is in use and the online doors (Play, create, join) stay
+	/// closed. It is derived from one boolean that only the server handshake
+	/// flips, so a tutorial run cannot put the client back into "offline build".
+	/// </summary>
+	public static bool IsOfflineProfile
+	{
+		get
+		{
+			return !serverAccountKnown;
+		}
+	}
+
+	/// <summary>Set once SHello confirmed the account. Never cleared in a session.</summary>
+	private static bool serverAccountKnown;
 
 	public static string OfflineNickname
 	{
@@ -62,9 +77,47 @@ public class AccountManager : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// The server knows this account (SHello arrived): the build is not an
+	/// offline-only build any more, so the online actions (Play, create, join)
+	/// stop being refused with "unavailable in this offline build". Before this
+	/// the flag was set once in Awake and never cleared, which is why the Play
+	/// button could not open a room even when a server answered.
+	/// </summary>
+	public static void AttachOnlineAccount(string accountId, string accountName)
+	{
+		serverAccountKnown = true;
+		isConnect = true;
+		if (!string.IsNullOrEmpty(accountId))
+		{
+			AccountID = accountId;
+		}
+		if (instance != null)
+		{
+			if (instance.Data == null)
+			{
+				instance.Data = new AccountData();
+			}
+			// The name the server accepted is the name the rest of the client has
+			// to compare against (GameManager validates it after the spawn).
+			if (!string.IsNullOrEmpty(accountName))
+			{
+				instance.Data.AccountName = accountName;
+			}
+		}
+	}
+
 	public static void EnsureOfflineProfile()
 	{
-		IsOfflineProfile = true;
+		// The offline profile is a placeholder for a build without a server. It
+		// must never replace an account the server already confirmed: entering the
+		// tutorial after an online session would otherwise rename the player, hand
+		// the client a fake id and block the Play button again.
+		if (serverAccountKnown && !string.IsNullOrEmpty(AccountID))
+		{
+			isConnect = true;
+			return;
+		}
 		string accountId = PlayerPrefs.GetString(OfflineAccountIdKey, string.Empty);
 		if (string.IsNullOrEmpty(accountId))
 		{

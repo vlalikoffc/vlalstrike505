@@ -8,6 +8,14 @@ using Photon;
 using UnityEngine;
 using XLua;
 
+/// <summary>
+/// Runs before the other scene scripts: a training scene opened without a room
+/// (tutorial or range) needs the local session in this Awake, because the mode
+/// scripts in the same scene ask PhotonNetwork.room right in their own Awake
+/// (MeetingMode.Awake -> room.GetGameMode()). MeetingMode used to hit a
+/// NullReferenceException there when the scene was opened directly.
+/// </summary>
+[DefaultExecutionOrder(-10000)]
 public class GameManager : PunBehaviour
 {
 	[Header("Round Settings")]
@@ -67,13 +75,64 @@ public class GameManager : PunBehaviour
 		NetPunBridge.Ensure();
 		if (!PhotonNetwork.offlineMode && !PhotonNetwork.inRoom)
 		{
-			LevelManager.LoadLevel("Menu");
+			// The tutorial and the range are single-player scenes: no server room
+			// exists for them. They are normally opened by Logo.LoadTutorial or by
+			// the menu's offline button, but the scene itself is the honest place
+			// that guarantees the session, so any other entry (a direct scene load,
+			// a leftover prefab, a test) still spawns a working player instead of
+			// being bounced to the menu.
+			if (IsTrainingScene())
+			{
+				OpenLocalSession();
+			}
+			else
+			{
+				LevelManager.LoadLevel("Menu");
+			}
 		}
 		GenerateEncryptKey();
 		PhotonEvent.AddListener(PhotonEventTag.UpdateScore, PhotonUpdateScore);
 		PhotonEvent.AddListener(PhotonEventTag.LoadNextLevel, PhotonLoadNextLevel);
 		PhotonEvent.AddListener(PhotonEventTag.SendTime, PhotonSendTime);
 		PhotonEvent.AddListener(PhotonEventTag.Test, OnTest);
+	}
+
+	/// <summary>True for the two single-player scenes: tutorial and shooting range.</summary>
+	private static bool IsTrainingScene()
+	{
+		if (UnityEngine.Object.FindObjectOfType<MainTutorial>() != null ||
+			UnityEngine.Object.FindObjectOfType<ShootingRangeManager>() != null)
+		{
+			return true;
+		}
+		// A scene is activated object by object, so during this Awake the manager
+		// of the scene may not be reachable yet. The names are the same ones
+		// LevelManager.LoadLevel and the menu buttons use.
+		string scene = Application.loadedLevelName;
+		return scene == "MainTutorial" || scene == "Shooting Range";
+	}
+
+	/// <summary>
+	/// Entry-point independent offline start. A local session is what makes
+	/// PhotonNetwork.player report offline actor 1 and PhotonNetwork.Instantiate
+	/// write that actor as the owner of the player view; without it the spawn has
+	/// no owner (NullReferenceException in ControllerManager.Awake) and GameManager
+	/// would send the player back to the menu. The offline profile is only created
+	/// when no account exists at all, so a connected player is never downgraded.
+	/// </summary>
+	private static void OpenLocalSession()
+	{
+		NetClient client = NetClient.Ensure();
+		if (!client.LocalSession)
+		{
+			client.BeginLocalSession();
+		}
+		PhotonNetwork.offlineMode = true;
+		if (!AccountManager.isConnect)
+		{
+			AccountManager.EnsureOfflineProfile();
+		}
+		VlalLog.Info("[GameManager] training scene opened a local session (no server room)");
 	}
 
 	private void GenerateEncryptKey()

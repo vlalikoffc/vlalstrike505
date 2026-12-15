@@ -1074,7 +1074,30 @@ public static class PhotonNetwork
 		{
 			return null;
 		}
-		GameObject instance = UnityEngine.Object.Instantiate(prefab, position, rotation);
+		// The view id and the owner have to be in place *before* the clone's Awake
+		// runs: ControllerManager.Awake asks photonView.isMine and photonView.owner,
+		// and a PUN clone only carries ownerId 0 until Instantiate writes the real
+		// actor. Unity runs Awake inside Object.Instantiate, so the prefab is cloned
+		// inactive, numbered, and activated afterwards: Awake then sees the local
+		// actor as its owner instead of nobody (that was the offline regression:
+		// isMine false, owner null, no PlayerInput, dead buttons).
+		bool prefabActive = prefab.activeSelf;
+		if (prefabActive)
+		{
+			prefab.SetActive(false);
+		}
+		GameObject instance;
+		try
+		{
+			instance = UnityEngine.Object.Instantiate(prefab, position, rotation);
+		}
+		finally
+		{
+			if (prefabActive)
+			{
+				prefab.SetActive(true);
+			}
+		}
 		instance.name = prefabName;
 		PhotonView view = instance.GetComponent<PhotonView>();
 		NetClient net = Net;
@@ -1101,6 +1124,12 @@ public static class PhotonNetwork
 		else
 		{
 			WarnOnce("Instantiate:noview:" + prefabName, "prefab '" + prefabName + "' has no PhotonView, instantiated as a plain local object");
+		}
+		// Awake/OnEnable run here, with viewID and ownerId already set. A prefab
+		// that is inactive in Resources keeps its clone inactive (PUN did the same).
+		if (prefabActive && !instance.activeSelf)
+		{
+			instance.SetActive(true);
 		}
 		return instance;
 	}

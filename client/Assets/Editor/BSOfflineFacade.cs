@@ -111,6 +111,7 @@ public static class BSOfflineFacade
         AccountManager.EnsureOfflineProfile();
         NetClient net = NetClient.Ensure();
         net.GoOffline();
+        OfflineAccountFlag();
         OfflineLocalPlayer(net);
         OfflineOwnerIsLocal(net);
         OfflineRoom(net);
@@ -118,6 +119,25 @@ public static class BSOfflineFacade
         OnlineRoster(net);
         Debug.Log("[OFFLINETEST] passed=" + passed + " failed=" + failed);
         return failed == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// The Play button (mPhotonSettings) refuses every online action while
+    /// AccountManager.IsOfflineProfile is true. That flag used to be set in
+    /// Awake and never cleared, so a real server was refused as "offline build";
+    /// it also came back after every tutorial run. Both are checked here.
+    /// </summary>
+    static void OfflineAccountFlag()
+    {
+        Check("account: a fresh client is an offline profile", AccountManager.IsOfflineProfile);
+        string offlineId = AccountManager.AccountID;
+        AccountManager.AttachOnlineAccount("server-account-1", "ServerNick");
+        Check("account: the server handshake clears the offline flag", !AccountManager.IsOfflineProfile);
+        Check("account: the server id replaces the placeholder", ((string)AccountManager.AccountID) == "server-account-1");
+        AccountManager.EnsureOfflineProfile();
+        Check("account: a tutorial run does not put the client back to offline", !AccountManager.IsOfflineProfile);
+        Check("account: the server id survives a tutorial run", ((string)AccountManager.AccountID) == "server-account-1");
+        Check("account: the placeholder id was different", ((string)offlineId) != ((string)AccountManager.AccountID));
     }
 
     static void OfflineLocalPlayer(NetClient net)
