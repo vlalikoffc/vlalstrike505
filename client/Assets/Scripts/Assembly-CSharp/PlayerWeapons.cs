@@ -667,6 +667,9 @@ public class PlayerWeapons : MonoBehaviour
 
 	private void FireData(PlayerWeaponData weapon)
 	{
+		// A live server room owns damage and health; a tutorial/range/local
+		// match (or a dropped connection) is a local game, as in 5.0.5.
+		bool authoritative = NetClient.Instance != null && NetClient.Instance.IsAuthoritative;
 		UIGameManager.SetAmmoLabel(weapon.Ammo, weapon.AmmoMax, InfiniteAmmo);
 		DecalInfo decalInfo = DecalInfo.Get();
 		if (SelectedWeapon == WeaponType.Knife)
@@ -686,9 +689,12 @@ public class PlayerWeapons : MonoBehaviour
 			FireAccuracy.x = UnityEngine.Random.Range(0f - FireAccuracy.x, FireAccuracy.x);
 			FireAccuracy.y = UnityEngine.Random.Range(0f - FireAccuracy.y, FireAccuracy.y);
 			FireRay = PlayerCamera.ViewportPointToRay(new Vector3((float)nValue.float05 + FireAccuracy.x, (float)nValue.float05 + FireAccuracy.y, (int)nValue.int0));
-			if (nRaycast.RaycastFire(FireRay, weapon.Distance, "PlayerMain", "PlayerMain2", "Player", FireLayers))
+			bool rayPlayers = nRaycast.RaycastFire(FireRay, weapon.Distance, "PlayerMain", "PlayerMain2", "Player", FireLayers);
+			if (rayPlayers)
 			{
-				if (CheckPlayerRaycast(nRaycast.hitPoint, weapon.Distance))
+				bool playerGate = CheckPlayerRaycast(nRaycast.hitPoint, weapon.Distance);
+				LogShot(weapon, authoritative, true, playerGate, nRaycast.hitTransform, "Player", nRaycast.hitPoint);
+				if (playerGate)
 				{
 					if (decalInfo.BloodDecal == (int)nValue.int200)
 					{
@@ -696,8 +702,12 @@ public class PlayerWeapons : MonoBehaviour
 						decalInfo.Points.Add(nRaycast.hitPoint);
 						decalInfo.Normals.Add(Vector3.zero);
 					}
-					DamageInfo value = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
-					nRaycast.hitTransform.SendMessage("Damage", value, SendMessageOptions.DontRequireReceiver);
+					if (!authoritative)
+					{
+						DamageInfo value = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
+						LogLocalDamage(weapon, nRaycast.hitTransform);
+						nRaycast.hitTransform.SendMessage("Damage", value, SendMessageOptions.DontRequireReceiver);
+					}
 					if (!isScope)
 					{
 						SparkEffectManager.Fire(nRaycast.hitPoint, nRaycast.hitDistance);
@@ -706,7 +716,10 @@ public class PlayerWeapons : MonoBehaviour
 			}
 			else
 			{
-				if (!Physics.Raycast(FireRay, out FireRaycastHit, weapon.Distance, FireLayers) || !CheckPlayerRaycast(FireRaycastHit.point, weapon.Distance))
+				bool geometry = Physics.Raycast(FireRay, out FireRaycastHit, weapon.Distance, FireLayers);
+				bool geometryGate = geometry && CheckPlayerRaycast(FireRaycastHit.point, weapon.Distance);
+				LogShot(weapon, authoritative, false, geometryGate, geometry ? FireRaycastHit.transform : null, geometry ? FireRaycastHit.transform.tag : "none", geometry ? FireRaycastHit.point : Vector3.zero);
+				if (!geometryGate)
 				{
 					continue;
 				}
@@ -725,8 +738,12 @@ public class PlayerWeapons : MonoBehaviour
 				}
 				if (FireRayTag == "DamageObject")
 				{
-					DamageInfo value2 = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
-					FireRaycastHit.transform.SendMessage("Damage", value2, SendMessageOptions.DontRequireReceiver);
+					if (!authoritative)
+					{
+						DamageInfo value2 = DamageInfo.Get(weapon.BodyDamage, m_PlayerInput.PlayerTransform.position, m_PlayerInput.PlayerTeam, weapon.ID, weapon.Skin, PhotonNetwork.player.ID, false);
+						LogLocalDamage(weapon, FireRaycastHit.transform);
+						FireRaycastHit.transform.SendMessage("Damage", value2, SendMessageOptions.DontRequireReceiver);
+					}
 					continue;
 				}
 				if (FireRayTag == "PaintObject")
@@ -749,6 +766,100 @@ public class PlayerWeapons : MonoBehaviour
 			}
 		}
 		m_PlayerInput.Controller.FireWeapon(decalInfo);
+	}
+
+	private static int shotLogIndex;
+
+	/// <summary>
+	/// Written right before the local SendMessage("Damage"):
+	/// - offline the line means the hit really was delivered to the target;
+	/// - with a live server room the line must not appear at all, because the
+	///   server owns weapons, damage and health.
+	/// </summary>
+	private void LogLocalDamage(PlayerWeaponData weapon, Transform target)
+	{
+		VlalLog.Info("[Shot] local damage #" + shotLogIndex + " weapon=" + weapon.ID + " target=" + (target == null ? "null" : target.name) + " dmg=" + weapon.BodyDamage);
+	}
+
+	/// <summary>
+	/// One line per pellet of the real shot chain: which weapon, whether the
+	/// camera gate let the hit through, what was hit, and whether a live server
+	/// owns the damage. When the gate fails the reason is spelled out, because
+	/// "no damage offline" has three very different causes (no camera box, a
+	/// camera box the back ray misses, or the player's own collider in the way).
+	/// </summary>
+	private void LogShot(PlayerWeaponData weapon, bool authoritative, bool rayPlayers, bool gate, Transform target, string tag, Vector3 point)
+	{
+		shotLogIndex++;
+		int boxes = nRaycast.boxList.Count;
+		int cameraBoxes = 0;
+		for (int i = 0; i < boxes; i++)
+		{
+			nCollider box = nRaycast.boxList[i];
+			if (box != null && box.layer == "PlayerCamera")
+			{
+				cameraBoxes++;
+			}
+		}
+		string line = "[Shot] fireData #" + shotLogIndex + " weapon=" + weapon.ID + " scope=" + isScope + " gate=" + gate + " rayPlayers=" + rayPlayers + " target=" + (target == null ? "null" : target.name) + " tag=" + tag + " authoritative=" + authoritative + " boxes=" + boxes + " camBox=" + (cameraBoxes > 0);
+		// The gate only exists for a real hit: with no hit there is no point to
+		// send a back ray from, so "no camera box" would be a lie.
+		if (!gate && target != null)
+		{
+			line = line + " diag=" + GateDiagnostics(point, (float)weapon.Distance);
+		}
+		VlalLog.Info(line);
+	}
+
+	/// <summary>Why <see cref="CheckPlayerRaycast" /> said no. Mirrors
+	/// nRaycast.RaycastCheck step by step, without touching its statics.</summary>
+	private string GateDiagnostics(Vector3 point, float distance)
+	{
+		if (nRaycast.boxList.Count == 0)
+		{
+			return "no-boxes";
+		}
+		Ray back = new Ray(point, -FireRay.direction);
+		int cameraBoxes = 0;
+		int cameraHits = 0;
+		float nearest = float.MaxValue;
+		Transform nearestTransform = null;
+		for (int i = 0; i < nRaycast.boxList.Count; i++)
+		{
+			nCollider box = nRaycast.boxList[i];
+			if (box == null || box.layer != "PlayerCamera")
+			{
+				continue;
+			}
+			cameraBoxes++;
+			if (box.Raycast(back, distance, true))
+			{
+				cameraHits++;
+				if (box.distance < nearest)
+				{
+					nearest = box.distance;
+					nearestTransform = box.cachedTransform;
+				}
+			}
+		}
+		if (cameraBoxes == 0)
+		{
+			return "no-camera-box";
+		}
+		if (cameraHits == 0)
+		{
+			return "camera-box-not-hit";
+		}
+		RaycastHit blocker;
+		if (Physics.Raycast(back, out blocker, distance, FireLayers) && blocker.distance < nearest)
+		{
+			return "blocked distance=" + blocker.distance.ToString("F3") + " by=" + blocker.transform.name + " camera=" + nearest.ToString("F3");
+		}
+		if (m_PlayerInput.FPCamera.Transform != nearestTransform)
+		{
+			return "camera-mismatch box=" + nearestTransform.name + " cam=" + m_PlayerInput.FPCamera.Transform.name;
+		}
+		return "unknown";
 	}
 
 	private bool CheckPlayerRaycast(Vector3 point, float distance)
