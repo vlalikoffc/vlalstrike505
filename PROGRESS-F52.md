@@ -1,59 +1,89 @@
-# F5.2 — PhotonNetwork facade (шаг 1 из 2)
+# F5.2 — фасад PhotonNetwork + RPC-диспетчер (шаг 2)
 
-Ветка: `feat/server-port`. Файл: `client/Assets/Scripts/Assembly-CSharp/PhotonNetwork.cs`, 560 строк.
-Мета `PhotonNetwork.cs.meta` (guid `6b56d4f52838a9165b19b98fac57dff8`) осталась на месте, не пересоздавалась.
+Ветка: `feat/server-port`. Основа: `client/Assets/Scripts/Assembly-CSharp/PhotonNetwork.cs` (фасад, шаг 1).
 
-## Сделано
+## PUN-файлы: ничего не удалено
 
-Данные и настройки, всё поверх `NetClient` (публичные сигнатуры PUN 1.87 сохранены):
+Попытка убрать транспорт (`NetworkingPeer.cs`, `LoadBalancingPeer.cs`) откачена: владелец решает,
+переписывать игру целиком или оставлять фасад.
 
-- игроки: `player`, `playerList` (по возрастанию `Id`), `otherPlayers`, `playerName`;
-- комната: `room` (из `RoomId`/`RoomMap`/`RoomMaxPlayers`/`Players.Count`), `inRoom`;
-- связь: `connected`, `connecting`, `connectionStateDetailed` (`NetClient.State` → `ClientState`), `GetPing`, `offlineMode`, `AuthValues`, `time`, `ServerTimestamp`;
-- ручки: `sendRate`, `sendRateOnSerialize`, `isMessageQueueRunning`, `automaticallySyncScene`, `autoCleanUpPlayerObjects`, `autoJoinLobby`, `EnableLobbyStatistics`, `logLevel`, `gameVersion`, `precisionFor*`, `UseRpcMonoBehaviourCache`, `StartRpcsAsCoroutine`, `BackgroundTimeout`, `InstantiateInRoomOnly`, `MAX`, `MAX_VIEW_IDS`;
-- счётчики view id для шага 2: `lastUsedViewSubId`, `lastUsedViewSubIdStatic`, `manuallyAllocatedViewIds`;
-- заглушки без RPC: `SetInterestGroups` (2 перегрузки), `SetSendingEnabled` (4), `SwitchToProtocol`, `masterClient`, `isMasterClient`;
-- `OnEventCall`, `networkingPeer`, `photonMono` объявлены с типами PUN 1.87, чтобы остальной код проекта продолжал биндиться. `networkingPeer` поднимается на шаге 2.
+- коммит `F5.2: restore PUN files pending owner decision` — `NetworkingPeer.cs` (104 КБ),
+  `LoadBalancingPeer.cs` (15 КБ), `PhotonHandler.cs`, `PhotonLagSimulationGui.cs` возвращены из `6d1cddfd`;
+- `PunShims.cs` (временные заглушки `NetworkingPeer`) удалён — с восстановленным настоящим
+  `NetworkingPeer` он давал дубль типа;
+- `PhotonNetwork.networkingPeer` снова `internal static NetworkingPeer` без инициализации (шаг 3 посадит мост).
 
-`VlalLog.Warn` в проекте нет (только `Info`, `SetDiag`, `SendDeviceInfo`, `Flush`), поэтому
-предупреждения идут через `PhotonNetwork.WarnOnce`: `VlalLog.Info` + `Debug.LogWarning`, ровно один
-раз на член. `VlalLog.cs` не правил.
+Проверено grep-ом, что игра реально берёт из транспорта: `networkingPeer.mActors` (3),
+`OpSetPropertiesOfRoom` (7), `AvailableRegions` (9), `SendOutgoingCommands` (2),
+`RegisterPhotonView`/`FetchInstantiationData` (по 2), `LocalCleanPhotonView`, `RequestOwnership`,
+`TransferOwnership`, `GetPlayerWithId`, `GetPhotonView`, `mMasterClientId`, `currentLevelPrefix`,
+`UpdateMasterClient`, `SetLevelInPropsIfSynced`; статика — `NetworkingPeer.SendMonoMessage`,
+`NetworkingPeer.GetMethod`, `PhotonHandler.AppQuits/PingImplementation/BestRegionCodeInPreferences`.
+Готового моста под это нет: он в шаге 3, если владелец оставит фасад.
 
-## Осталось (шаг 2)
+## Сделано в шаге 2
 
-- RPC-диспетчер: `RPC(PhotonView, string, PhotonTargets, ...)`, `RPC(... PhotonPlayer ...)`, `CacheSendMonoMessageTargets`, `SendMonoMessageTargets`, `UseRpcMonoBehaviourCache`, `StartRpcsAsCoroutine`;
-- `Instantiate`, `InstantiateSceneObject`, `Destroy(x3)`, `DestroyPlayerObjects(x2)`, `DestroyAll`, `RemoveRPCs(x3)`, `AllocateViewID`, `AllocateSceneViewID`, `UnAllocateViewID`, `SetLevelPrefix`;
-- комнаты: `CreateRoom` (4), `JoinRoom` (2), `JoinOrCreateRoom` (2), `JoinRandomRoom` (3), `ReJoinRoom`, `LeaveRoom`, `JoinLobby`/`LeaveLobby`, `GetRoomList`, `GetCustomRoomList` — на `NetClient.CreateRoom/JoinRoom/LeaveRoom/RequestRooms`;
-- `LoadLevel(int)`, `LoadLevel(string)`;
-- `RaiseEvent` + `OnEventCall` на `NetClient.ModeEvent` (код события 106 `SEvent`);
-- `SetPlayerCustomProperties`, `RemovePlayerCustomProperties`, `FetchServerTimestamp`, `SendOutgoingCommands`, `CloseConnection`, `SetMasterClient`, `ConnectUsingSettings`/`ConnectToMaster`/`Reconnect`/`ReconnectAndRejoin`/`Disconnect`/`FindFriends`/`WebRpc`, `isNonMasterClientInRoom`, `FriendsListAge`, счётчики `countOfPlayers*`/`countOfRooms`, statistic-блок;
-- serialize views (`PhotonStream`/`IPunObservable` через `NetPlayers`), `SetReceivingEnabled` (2);
-- кеширование `playerList`/`room` (сейчас пересобираются на каждый вызов) — нужен признак «ростер изменился» от `NetPlayers`.
+### `PhotonRpc.cs` (264 строки) — RPC-диспетчер
+
+- таблица **38** уникальных `[PunRPC]`-имён режимов (125 вхождений атрибута на 38 имён) → маршрут
+  v8: `Route { Message, Kind, ServerOwned, Note }`;
+- `TryResolve`, `Names()`, `NamesFor(message, kind)`, `Dispatch(target, message, kind, content)`;
+- `Send(name, parameters)`: в v8 нет свободного RPC. Имя из таблицы с `ServerOwned` (сервер решает:
+  `SEvent` 106 + kind 1..15, `SMapChange` 115, `SPlayers` 114) — лог один раз на имя и отказ;
+  неизвестное имя — `Debug.LogError` + `VlalLog.Info` и отказ, без догадок;
+- точные форварды в `NetClient`: `PhotonSetName` → `SetName`, `PhotonSetTeam` → `SendTeam`;
+  состояние игрока (`PhotonSetPosition/Rotation/Fire/ReloadWeapon`, `PhotonSetWeapon`) идёт
+  не RPC-ом, а `CInput`/`CSelectWeapon` — маршрут это фиксирует, вызов отклоняется;
+- приём: `Dispatch` находит методы по имени и арности (кеш `MethodInfo` по тип|имя|арность),
+  исключения ловятся и логируются, возвращает число вызванных.
+
+### `PhotonNetwork.cs` — добавлено под вызовы игры
+
+- `GetRoomList()` → `RoomInfo[]` из `NetClient.Rooms` (ключи 255/252, open/visible = true);
+- `LeaveRoom()` → `NetClient.LeaveRoom()`; `Disconnect()` → `LeaveRoom` + `GoOffline()`
+  (`AutoConnect` возвращает связь);
+- `ConnectToRegion`/`ConnectToBestCloudServer` → `NetClient.AutoConnect()` + одно предупреждение
+  (облачных регионов в v8 нет);
+- `LoadLevel(string)` / `LoadLevel(int)` → `SceneManager.LoadScene` (реально грузит);
+- `RPC(... PhotonTargets ...)` и `RPC(... PhotonPlayer ...)` → `PhotonRpc.Send` (цель в v8 не нужна,
+  `PhotonView.RPC` уже идёт через эти две точки);
+- объявлены отказные точки для того, что ещё не перенесено: `CreateRoom` (2), `JoinRoom`,
+  `JoinOrCreateRoom`, `RaiseEvent`, `Instantiate`, `RemoveRPCs`, `DestroyPlayerObjects`,
+  `CloseConnection`, `SetMasterClient` — один лог на имя + задокументированный возврат;
+- из `PhotonNetwork.cs` убран `using System.Collections` (давал CS0104 на `Hashtable`).
+
+### Прочее
+
+- `PhotonStatsGui.cs`: окно (shift+tab) больше не читает `PhotonPeer.TrafficStats` (тип закрыт в
+  `Photon3Unity3D.dll`, у него internal ctor) — показывает реальные `CurrentState`, `PingMs`,
+  `RoomId`/`RoomMap`, число игроков, `TickRate`. Поля `statsOn/trafficStatsOn/buttonsOn` и `WindowId`
+  сохранены, чтобы не рвать сериализацию в сценах.
+- `PhotonLagSimulationGui.cs` возвращён как был: `Peer` не получает наш шим, окно честно пишет
+  «No peer to communicate with».
+
+## Осталось (шаг 3+, при любом варианте)
+
+1. Компиляция: `bash tools/build.sh check` (в этом шаге не запускалась по указанию владельца).
+   Ожидаемо красное, пока решается судьба PUN: настоящий `NetworkingPeer.cs` обращается к членам
+   старого `PhotonNetwork` (`SendMonoMessageTargets`, `OpRaiseEvent`, `LoadLevelIfSynced`, ...).
+2. Мост `networkingPeer` на `NetClient` (если остаётся фасад): `mActors` из `NetClient.Players`,
+   `RegisterPhotonView/GetPhotonView`, `OpSetPropertiesOfRoom/Actor` (в v8 таких оп нет),
+   `SendOutgoingCommands`, `AvailableRegions` (пусто), статистика, `currentLevelPrefix`.
+3. `RaiseEvent` + `OnEventCall` на `NetClient.ModeEvent` (106 `SEvent`), рассылка событий по режимам
+   через `PhotonRpc.Dispatch`.
+4. `Instantiate`/`Destroy`/`DestroyPlayerObjects`/`RemoveRPCs` на `NetPlayers` + view id.
+5. Комнаты: `CreateRoom/JoinRoom/JoinRandomRoom/ReJoinRoom/JoinOrCreateRoom`, лобби —
+   на `NetClient.CreateRoom/JoinRoom/RequestRooms`; пароль, режим, карта, слоты.
+6. `LoadLevel` с автоматической синхронизацией сцены, serialize views (`PhotonStream`/`IPunObservable`
+   через `NetPlayers`), connect-обвязка (`ConnectUsingSettings/ConnectToMaster/Reconnect`).
+7. Кеш `playerList`/`room` — считать один раз на изменение ростера.
 
 ## Решения
 
-1. **`PhotonClasses.cs` не создавался.** `PhotonPlayer`, `Room`, `RoomInfo`, `ConnectionState` в
-   дереве уже есть в полном виде PUN 1.87 (`PhotonPlayer.cs` 325, `Room.cs` 316, `RoomInfo.cs` 219).
-   Второй набор тех же типов = ошибки CS0101. Использую существующие: `new PhotonPlayer(isLocal,
-   actorID, name)`, `new Room(name, RoomOptions)` + `InternalCacheProperties` с `GamePropertyKey.PlayerCount (252)`.
-   Ключ 248 (`MasterClientId`) не передаю специально: `RoomInfo.InternalCacheProperties` дергает
-   `PhotonNetwork.networkingPeer.UpdateMasterClient()` и упал бы на null.
-2. **`networkingPeer` остался типа `NetworkingPeer`, а не самодельной заглушки с `OpRaiseEvent`.**
-   `PhotonView`, `Room`, `PhotonHandler`, `NetworkingPeer` (3508 строк PUN) обращаются к
-   `PhotonNetwork.networkingPeer.OpSetPropertiesOfRoom/OpRaiseEvent/...`; поле с другим типом
-   рассыпало бы их сигнатуры. Сейчас поле `null`, `OpRaiseEvent` есть по наследству от
-   `LoadBalancingPeer`. Шаг 2 сажает туда мост на `NetClient.Send...`.
-3. **`masterClient` = `null`, `isMasterClient` = `false`.** Протокол v8 серверный: раунды решает
-   сервер, ведущего клиента нет. Врать «мастер — это я» нельзя: `PushMode.cs` (6 мест) и
-   `sTweenTimer.cs` на этом строят свою логику, и это надо переносить на серверные события в F5.3/F5.4,
-   а не прятать за `true`.
-4. **`ServerTimestamp`/`time` — локальные миллисекунды от старта**, предупреждение один раз. В
-   `SPong` сервер присылает только эхо, часов в контракте нет; придумывать смещение не стал.
-   Годится для дельт, не для сверки с серверной шкалой.
-5. **`room.IsOpen`/`IsVisible` — `true`**, флагов в v8 нет. Имя комнаты — `RoomMap`, при пустом
-   `room-<RoomId>`; `MaxPlayers` из `RoomMaxPlayers`, при нуле 12 (дефолт v8).
-6. **`playerName` setter** пишет в локальное поле и предупреждает: переименование на сервере —
-   `NetClient.SetName`, это сетевой вызов, значит шаг 2.
-7. **`VlalLog` не правил** — обошёлся `WarnOnce` в самом фасаде.
-8. `NetClient.cs`, `NetPlayers.cs`, сервер, `*.csproj` не тронуты. Компиляция и тесты не запускались —
-   по плану это шаг 3 (Unity на сервере не нужен, проверка будет на сборке).
+1. **RPC не переизобретён.** В v8 нет ни имени метода, ни `object[]` на проводе; таблица
+   «имя → маршрут» нужна, чтобы 38 вызовов режимов не превратились в молчание: каждый либо
+   отклонён с точным маршрутом (сервер владеет), либо отдан в реальный пакет (`CSetName`, `CTeam`).
+2. **Ничего не выдумано в заглушках:** все возвраты — `false`/`null`/`0` с логом один раз на имя.
+3. **`masterClient`/`isMasterClient` = null/false**, `ServerTimestamp` = локальные мс: обоснование
+   из шага 1 в силе (v8 серверный, часов в контракте нет).
+4. `NetClient.cs`/`NetPlayers.cs` не правил, сервер/`shared`/`*.csproj`/карты не тронуты.

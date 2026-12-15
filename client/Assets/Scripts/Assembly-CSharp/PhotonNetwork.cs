@@ -633,14 +633,19 @@ public static class PhotonNetwork
 		return false;
 	}
 
+	/// <summary>
+	/// v8 has no per-target RPC: the target is accepted and ignored, the route
+	/// table in PhotonRpc decides what the call becomes. Unknown names and
+	/// server-owned names are logged and refused there.
+	/// </summary>
 	public static void RPC(PhotonView view, string methodName, PhotonTargets target, bool encrypt, params object[] parameters)
 	{
-		WarnOnce("RPC", "the server runs the game rules, RPC dispatch to modes and script views is step 3");
+		PhotonRpc.Send(methodName, parameters);
 	}
 
 	public static void RPC(PhotonView view, string methodName, PhotonPlayer targetPlayer, bool encrypt, params object[] parameters)
 	{
-		WarnOnce("RPC", "the server runs the game rules, RPC dispatch to modes and script views is step 3");
+		PhotonRpc.Send(methodName, parameters);
 	}
 
 	public static GameObject Instantiate(string prefabName, Vector3 position, Quaternion rotation, int group)
