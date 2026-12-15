@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using ExitGames.Client.Photon;
 using UnityEngine;
@@ -519,6 +518,166 @@ public static class PhotonNetwork
 		{
 			m_isMessageQueueRunning = value;
 		}
+	}
+
+	// ----------------------------------------------------------------- rooms
+
+	/// <summary>
+	/// Room list as PUN hands it out: one RoomInfo per row of the server
+	/// roster (SRoomList), built from the same numbers the room browser
+	/// shows. Protocol v8 carries no open/visible flags, so both are true.
+	/// </summary>
+	public static RoomInfo[] GetRoomList()
+	{
+		NetClient net = Net;
+		if (net == null || net.Rooms == null || net.Rooms.Length == 0)
+		{
+			return new RoomInfo[0];
+		}
+		RoomInfo[] list = new RoomInfo[net.Rooms.Length];
+		for (int i = 0; i < net.Rooms.Length; i++)
+		{
+			NetClient.NetRoom row = net.Rooms[i];
+			Hashtable props = new Hashtable();
+			props[(byte)255] = row.Max;
+			props[(byte)252] = row.Players;
+			props[(byte)253] = true;
+			props[(byte)254] = true;
+			string name = string.IsNullOrEmpty(row.Name) ? "room-" + row.Id : row.Name;
+			list[i] = new RoomInfo(name, props);
+		}
+		return list;
+	}
+
+	/// <summary>Leaving a room is a real protocol message (CLeaveRoom).</summary>
+	public static void LeaveRoom()
+	{
+		NetClient net = Net;
+		if (net == null)
+		{
+			return;
+		}
+		net.LeaveRoom();
+	}
+
+	/// <summary>Leaving the server is dropping the peer; AutoConnect brings it back.</summary>
+	public static void Disconnect()
+	{
+		NetClient net = Net;
+		if (net == null)
+		{
+			return;
+		}
+		if (net.RoomId >= 0)
+		{
+			net.LeaveRoom();
+		}
+		net.GoOffline();
+	}
+
+	/// <summary>Protocol v8 has no cloud regions: the call falls through to discovery.</summary>
+	public static bool ConnectToRegion(CloudRegionCode region, string gameVersion, string appId = null)
+	{
+		WarnOnce("ConnectToRegion", "protocol v8 connects by LAN discovery or a stored address, there are no cloud regions");
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		net.AutoConnect();
+		return true;
+	}
+
+	public static bool ConnectToBestCloudServer(string gameVersion, string appId = null)
+	{
+		WarnOnce("ConnectToBestCloudServer", "protocol v8 connects by LAN discovery or a stored address, there is no region ping");
+		NetClient net = Net;
+		if (net == null)
+		{
+			return false;
+		}
+		net.AutoConnect();
+		return true;
+	}
+
+	// ------------------------------------------------------ not ported yet
+
+	/// <summary>Step 3: NetClient.CreateRoom carries name, password, mode, map and slots.</summary>
+	public static bool CreateRoom(string roomName)
+	{
+		WarnOnce("CreateRoom", "room creation moves onto NetClient.CreateRoom in step 3, the PUN call did nothing");
+		return false;
+	}
+
+	public static bool CreateRoom(string roomName, RoomOptions roomOptions, TypedLobby typedLobby)
+	{
+		WarnOnce("CreateRoom(options)", "room creation moves onto NetClient.CreateRoom in step 3, the PUN call did nothing");
+		return false;
+	}
+
+	public static bool JoinRoom(string roomName)
+	{
+		WarnOnce("JoinRoom", "joining goes through NetClient.JoinRoom(roomId, password) in step 3");
+		return false;
+	}
+
+	public static bool JoinOrCreateRoom(string roomName, RoomOptions roomOptions, TypedLobby typedLobby)
+	{
+		WarnOnce("JoinOrCreateRoom", "joining goes through NetClient.JoinRoom(roomId, password) in step 3");
+		return false;
+	}
+
+	public static bool RaiseEvent(byte eventCode, object eventContent, bool sendReliable, RaiseEventOptions raiseEventOptions)
+	{
+		WarnOnce("RaiseEvent", "mode events are server relayed, the PUN event path is step 3");
+		return false;
+	}
+
+	public static void RPC(PhotonView view, string methodName, PhotonTargets target, bool encrypt, params object[] parameters)
+	{
+		WarnOnce("RPC", "the server runs the game rules, RPC dispatch to modes and script views is step 3");
+	}
+
+	public static void RPC(PhotonView view, string methodName, PhotonPlayer targetPlayer, bool encrypt, params object[] parameters)
+	{
+		WarnOnce("RPC", "the server runs the game rules, RPC dispatch to modes and script views is step 3");
+	}
+
+	public static GameObject Instantiate(string prefabName, Vector3 position, Quaternion rotation, int group)
+	{
+		WarnOnce("Instantiate", "network objects are spawned by NetPlayers, Instantiate over the wire is step 3");
+		return null;
+	}
+
+	public static void RemoveRPCs(PhotonPlayer player)
+	{
+		WarnOnce("RemoveRPCs", "PUN buffered RPCs do not exist, events are not relayed yet");
+	}
+
+	public static void DestroyPlayerObjects(PhotonPlayer player)
+	{
+		WarnOnce("DestroyPlayerObjects", "network objects are owned by NetPlayers, the PUN destroy path is step 3");
+	}
+
+	public static bool CloseConnection(PhotonPlayer kickPlayer)
+	{
+		WarnOnce("CloseConnection", "kicking is an admin action on the server, the client has no such op");
+		return false;
+	}
+
+	public static void SetMasterClient(PhotonPlayer player)
+	{
+		WarnOnce("SetMasterClient", "protocol v8 is server authoritative, there is no master client");
+	}
+
+	public static void LoadLevel(string sceneName)
+	{
+		UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+	}
+
+	public static void LoadLevel(int levelNumber)
+	{
+		UnityEngine.SceneManagement.SceneManager.LoadScene(levelNumber);
 	}
 
 	// --------------------------------------------------------------- obsolete
