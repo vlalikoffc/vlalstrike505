@@ -126,3 +126,40 @@ Unity 2021.3.45f2, batchmode, через flock -w 3600 /tmp/unity.lock:
 - PhotonNetwork.Friends пуст: в v8 нет сообщений о друзьях, соцслой вне F5.3.
 - Ротация карт внутри комнаты (SMapChange) доводится как OnPhotonCustomRoomPropertiesChanged;
   логика режимов, которая должна на него реагировать, в бою не проверялась.
+
+## F5.3-fix: оффлайн-режим (туториал и стрельбище)
+
+Причина NRE из лога (`ControllerManager.Awake` из `PhotonNetwork.Instantiate`): в оффлайне
+серверного ростера нет, `PhotonNetwork.playerList` отдавал пустой массив, `PhotonPlayer.Find(ownerId)`
+возвращал null, строка `ControllerManager.cs:25` (`base.photonView.owner.NickName`) падала.
+Второй слой: `Instantiate` писал `ownerId = 1`, а `PhotonNetwork.player.ID` был 0
+(`net.PlayerId`), поэтому `isMine` был false и префаб игрока уходил в ветку чужого игрока
+(`GameSettings.PlayerSkin`/`PlayerRagdoll`).
+
+| файл | что стало |
+| --- | --- |
+| `PhotonNetwork.cs` | `EffectivePlayerId()`: id из ростера в комнате, оффлайн-актор 1 в локальной сессии, 0 без сессии; `player`, `playerList` (один локальный ряд при пустом росторе, живой ростор — ровно как у сервера), `Row` (`isLocal`), `AllocateViewID`, `Instantiate` — один и тот же номер; `LocalName` в локальной сессии берёт имя оффлайн-профиля; `LeaveRoom` гасит `offlineMode` уже после PUN-колбэков |
+| `NetClient.cs` | `LeaveRoom`: локальная сессия → `ApplyLeft()`, а `ApplyLeft` гасит `LocalSession` и шлёт `Left` |
+| `PhotonView.cs` | `isMine`: `PhotonNetwork.player` читается один раз и null-safe |
+| `UIGameManager.cs` | `OnExitServer` — один путь через `PhotonNetwork.LeaveRoom()` |
+| `Assets/Editor/BSOfflineFacade.cs` (новый, только редактор) | 31 проверка фасада в play-mode редактора, код возврата 0/1 |
+| `tools/build.sh` | режим `offline-check` (тот же Unity-прогон, метод `BSOfflineFacade.Run`) |
+
+Стрельбище: кнопка в `Menu.unity` → `mPhotonSettings.OnCreateServerOffline("Shooting Range")`
+→ `BeginLocalSession` → сцена `Assets/Levels/Maps/Tutorials/ShootingRange/Shooting Range.unity`
+(`GameManager` + `ShootingRangeManager`), путь тот же, что у туториала `MainTutorial`:
+`GameManager.Start` → `PhotonNetwork.Instantiate("Player/ControllerManager")` → `ControllerManager.Awake`
+с `owner` = локальный игрок.
+
+Проверки (реальные прогоны на сервере):
+
+- `docs/logs/build-check-20261215-160308.log` — error CS = 0, scenes=72, unity exit=0;
+- `docs/logs/offline-facade-20261215-160957.log` — `passed=31 failed=0`, unity exit=0
+  (повтор через `tools/build.sh offline-check`: `offline-check-20261215-161147.log`, `OFFLINE_EXIT=0`);
+- `docs/logs/build-android-20261215-161209.log` — unity exit=0 за 614 с, `error CS` = 0,
+  APK 80 090 697 байт, sha256 `80ad3001a0145a26500dfec304898e6e00b6c84d53afdcf7ce5d36b1fbf10fb7`,
+  apksigner: v1+v2 true, сертификат `b04ca572…c2d` совпадает с `docs/build.md`;
+  `errors=2` в отчёте сборки — это две строки лицензии Unity (`ULF license found`), не код.
+
+Что не проверено: запуск на телефоне (нужен живой девайс), вход на сервер и бой онлайн —
+на этой ветке не запускались; проверка `isMine`/`owner`/выхода — в редакторе, без сети.
