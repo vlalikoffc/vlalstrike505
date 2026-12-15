@@ -9,6 +9,6 @@
   "timers": [],
   "pickups": [],
   "zones": [
-    {"kind":"king","min":[-17.500,0.000,-12.500],"max":[-17.500,0.000,-12.500],"path":"Mode Object/Point"}
+    {"kind":"king","radius":3000.000,"min":[-18.500,0.000,-14.500],"max":[-13.500,0.250,-9.500],"path":"Mode Object/Point"}
   ]
 }

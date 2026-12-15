@@ -19,6 +19,8 @@ using UnityEngine.SceneManagement;
 // props written to <Name>.props.json and simulated by the server.
 public static class MapExporter
 {
+    // KingHillTrigger carries no serialized radius in 5.0.5; the owner fixed it at 3000.
+    private const float KingZoneRadius = 3000f;
     private const string MapsRoot = "Assets/Levels/Maps";
     private const string TutorialsRoot = "Assets/Levels/Maps/Tutorials/";
     private const string Magic = "VLMAP001";
@@ -769,7 +771,10 @@ public static class MapExporter
             if (zoneIndex++ > 0) sb.Append(',');
             Bounds b;
             if (!TryBounds(kingZone.gameObject, out b)) b = new Bounds(kingZone.transform.position, Vector3.zero);
-            sb.Append("\n    {\"kind\":\"king\",\"min\":[").Append(F(b.min)).Append("],\"max\":[").Append(F(b.max))
+            // KingHillTrigger is an empty marker: the zone is a point plus a fixed
+            // radius, not a box. Export the radius, otherwise min == max and the
+            // server gets a zero-size volume (report 13, section 6).
+            sb.Append("\n    {\"kind\":\"king\",\"radius\":").Append(F(KingZoneRadius)).Append(",\"min\":[").Append(F(b.min)).Append("],\"max\":[").Append(F(b.max))
               .Append("],\"path\":\"").Append(Escape(PathOf(kingZone.transform))).Append("\"}");
         }
         sb.Append(zoneIndex > 0 ? "\n  ]\n" : "]\n");

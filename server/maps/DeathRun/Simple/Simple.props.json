@@ -83,7 +83,7 @@
     {"kind":"TrapPosition","key":9,"name":"Platform","target":"Building/Platform","min":[41.000,-2.000,-30.000],"max":[51.000,2.000,-27.000],"params":{"Key":9,"Target":"Platform","PositionIn":[51.000,1.000,-27.000],"PositionOut":[51.000,-5.000,-27.000],"Duration":2.000,"DelayIn":0.000,"DelayOut":4.000,"Loop":0}},
     {"kind":"TrapButtonActive","key":23,"name":"Button","target":"","min":[-28.750,0.750,-33.750],"max":[-26.250,2.250,-31.250],"params":{"Key":23}},
     {"kind":"TrapButtonActive","key":10,"name":"Button","target":"","min":[30.750,0.750,-20.750],"max":[33.250,2.250,-18.250],"params":{"Key":10}},
-    {"kind":"TrapPosition","key":30,"name":"RedTrigger","target":"RedTrigger","min":[-27.000,-4.000,7.500],"max":[-27.000,-4.000,7.500],"params":{"Key":30,"Target":"RedTrigger","PositionIn":[-27.000,-4.000,7.500],"PositionOut":[-27.000,0.000,7.500],"Duration":1.000,"DelayIn":0.000,"DelayOut":1.000,"Loop":0}},
+    {"kind":"TrapPosition","key":30,"name":"RedTrigger","target":"RedTrigger","min":[-29.000,-4.000,-86.000],"max":[54.000,0.000,22.500],"params":{"Key":30,"Target":"RedTrigger","PositionIn":[-27.000,-4.000,7.500],"PositionOut":[-27.000,0.000,7.500],"Duration":1.000,"DelayIn":0.000,"DelayOut":1.000,"Loop":0}},
     {"kind":"TrapButtonActive","key":11,"name":"Button","target":"","min":[33.250,0.750,-20.750],"max":[35.750,2.250,-18.250],"params":{"Key":11}}
   ],
   "timers": [],
