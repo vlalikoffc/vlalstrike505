@@ -55,6 +55,12 @@ public static class ExportCollision
     private const int TypeCapsule = 3;
     private const int TypeMesh = 4;
 
+    // Re-exporting a single map must not drop the other index entries, so a
+    // filtered run merges its entries into the existing manifest instead of
+    // rewriting it from the current run alone. VLMAP_ONLY is a comma separated
+    // list of scene path fragments, e.g. "Skyline,Office,Others/3000".
+    private const string OnlyEnvVar = "VLMAP_ONLY";
+
     private struct RaySample
     {
         public Vector3 Origin;
@@ -114,9 +120,10 @@ public static class ExportCollision
         string outRoot = Path.GetFullPath(Path.Combine(projectRoot, "..", "server", GeomDirName));
         Directory.CreateDirectory(outRoot);
 
-        string[] scenes = FindScenes();
+        string[] scenes = FilterScenes(FindScenes());
         Debug.Log("GEOMEXPORT start scenes=" + scenes.Length + " out=" + outRoot +
-                  " geometry=" + geometry + " rays=" + rays + " unity=" + Application.unityVersion);
+                  " geometry=" + geometry + " rays=" + rays + " unity=" + Application.unityVersion +
+                  " only=" + (Environment.GetEnvironmentVariable(OnlyEnvVar) ?? "-"));
         if (scenes.Length == 0)
         {
             Debug.LogError("GEOMEXPORT no scenes under " + MapsRoot);
@@ -146,6 +153,32 @@ public static class ExportCollision
         if (geometry) WriteManifest(outRoot, dumps);
         Debug.Log("GEOMEXPORT done scenes=" + scenes.Length + " dumps=" + dumps.Count + " failed=" + failed);
         return failed;
+    }
+
+    // Full runs see every scene; a filtered run is a deliberate partial export,
+    // so the manifest merge in WriteManifest keeps the untouched entries.
+    private static string[] FilterScenes(string[] scenes)
+    {
+        string only = Environment.GetEnvironmentVariable(OnlyEnvVar);
+        if (string.IsNullOrEmpty(only)) return scenes;
+
+        string[] wanted = only.Split(',');
+        List<string> kept = new List<string>();
+        foreach (string scene in scenes)
+        {
+            foreach (string fragment in wanted)
+            {
+                string f = fragment.Trim();
+                if (f.Length == 0) continue;
+                if (scene.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                kept.Add(scene);
+                break;
+            }
+        }
+        if (kept.Count == 0)
+            throw new Exception(OnlyEnvVar + "=" + only + " matched no scene under " + MapsRoot);
+        Debug.Log("GEOMEXPORT filter " + OnlyEnvVar + "=" + only + " kept=" + kept.Count + "/" + scenes.Length);
+        return kept.ToArray();
     }
 
     private static string[] FindScenes()
@@ -717,6 +750,21 @@ public static class ExportCollision
 
     private static void WriteManifest(string outRoot, List<MapDump> dumps)
     {
+        string path = Path.Combine(outRoot, ManifestName);
+
+        // Replace only the entries this run produced: a filtered export
+        // (VLMAP_ONLY) must leave the rest of the index untouched.
+        Dictionary<string, string> entries = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string line in ReadManifestEntries(path)) entries[FileKey(line)] = line;
+        foreach (MapDump dump in dumps)
+        {
+            string line = ManifestEntry(dump);
+            entries[FileKey(line)] = line;
+        }
+
+        List<string> files = new List<string>(entries.Keys);
+        files.Sort(StringComparer.Ordinal);
+
         StringBuilder sb = new StringBuilder(1 << 16);
         sb.Append("{\n");
         sb.Append("  \"format\": \"").Append(Magic).Append("\",\n");
@@ -732,39 +780,76 @@ public static class ExportCollision
         sb.Append("    \"queriesHitBackfaces\": ").Append(Physics.queriesHitBackfaces ? "true" : "false").Append("\n");
         sb.Append("  },\n");
         sb.Append("  \"maps\": [");
-        for (int i = 0; i < dumps.Count; i++)
+        for (int i = 0; i < files.Count; i++)
         {
-            MapDump d = dumps[i];
             sb.Append(i == 0 ? "\n" : ",\n");
-            sb.Append("    {\"name\":").Append(J(d.Name));
-            sb.Append(",\"category\":").Append(J(d.Category));
-            sb.Append(",\"variant\":").Append(J(d.Variant));
-            sb.Append(",\"file\":").Append(J(d.FileName));
-            sb.Append(",\"bytes\":").Append(d.Data == null ? 0 : d.Data.Length);
-            sb.Append(",\"sha256\":").Append(J(d.Data == null ? "" : Sha256(d.Data)));
-            sb.Append(",\"colliders\":").Append(d.SolidColliders);
-            sb.Append(",\"boxes\":").Append(d.Boxes);
-            sb.Append(",\"meshes\":").Append(d.Meshes);
-            sb.Append(",\"spheres\":").Append(d.Spheres);
-            sb.Append(",\"capsules\":").Append(d.Capsules);
-            sb.Append(",\"triggers\":").Append(d.Triggers);
-            sb.Append(",\"skippedInactive\":").Append(d.SkippedInactive);
-            sb.Append(",\"skippedDynamic\":").Append(d.SkippedDynamic);
-            sb.Append(",\"dynamic\":").Append(d.DynamicColliders);
-            sb.Append(",\"vertices\":").Append(d.Vertices);
-            sb.Append(",\"triangles\":").Append(d.Triangles);
-            sb.Append(",\"bounds\":[").Append(F(d.Min)).Append(',').Append(F(d.Max)).Append(']');
-            if (!string.IsNullOrEmpty(d.RayFile))
-            {
-                sb.Append(",\"rays\":").Append(J(d.RayFile));
-                sb.Append(",\"rayCount\":").Append(d.RayCount);
-                sb.Append(",\"rayHits\":").Append(d.RayHits);
-                sb.Append(",\"rayMaxDistance\":").Append(F(d.MaxRayDistance));
-            }
-            sb.Append('}');
+            sb.Append("    ").Append(entries[files[i]]);
         }
         sb.Append("\n  ]\n}\n");
-        File.WriteAllText(Path.Combine(outRoot, ManifestName), sb.ToString());
+        File.WriteAllText(path, sb.ToString());
+    }
+
+    private static string ManifestEntry(MapDump d)
+    {
+        StringBuilder sb = new StringBuilder(512);
+        sb.Append("{\"name\":").Append(J(d.Name));
+        sb.Append(",\"category\":").Append(J(d.Category));
+        sb.Append(",\"variant\":").Append(J(d.Variant));
+        sb.Append(",\"file\":").Append(J(d.FileName));
+        sb.Append(",\"bytes\":").Append(d.Data == null ? 0 : d.Data.Length);
+        sb.Append(",\"sha256\":").Append(J(d.Data == null ? "" : Sha256(d.Data)));
+        sb.Append(",\"colliders\":").Append(d.SolidColliders);
+        sb.Append(",\"boxes\":").Append(d.Boxes);
+        sb.Append(",\"meshes\":").Append(d.Meshes);
+        sb.Append(",\"spheres\":").Append(d.Spheres);
+        sb.Append(",\"capsules\":").Append(d.Capsules);
+        sb.Append(",\"triggers\":").Append(d.Triggers);
+        sb.Append(",\"skippedInactive\":").Append(d.SkippedInactive);
+        sb.Append(",\"skippedDynamic\":").Append(d.SkippedDynamic);
+        sb.Append(",\"dynamic\":").Append(d.DynamicColliders);
+        sb.Append(",\"vertices\":").Append(d.Vertices);
+        sb.Append(",\"triangles\":").Append(d.Triangles);
+        sb.Append(",\"bounds\":[").Append(F(d.Min)).Append(',').Append(F(d.Max)).Append(']');
+        if (!string.IsNullOrEmpty(d.RayFile))
+        {
+            sb.Append(",\"rays\":").Append(J(d.RayFile));
+            sb.Append(",\"rayCount\":").Append(d.RayCount);
+            sb.Append(",\"rayHits\":").Append(d.RayHits);
+            sb.Append(",\"rayMaxDistance\":").Append(F(d.MaxRayDistance));
+        }
+        sb.Append('}');
+        return sb.ToString();
+    }
+
+    // Existing one-entry-per-line index, read back for the merge above.
+    private static List<string> ReadManifestEntries(string path)
+    {
+        List<string> entries = new List<string>();
+        if (!File.Exists(path)) return entries;
+        bool inMaps = false;
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.Trim();
+            if (!inMaps)
+            {
+                if (line.StartsWith("\"maps\"")) inMaps = true;
+                continue;
+            }
+            if (line.StartsWith("]")) break;
+            line = line.TrimEnd(',');
+            if (line.StartsWith("{")) entries.Add(line);
+        }
+        return entries;
+    }
+
+    private static string FileKey(string entry)
+    {
+        const string tag = "\"file\":\"";
+        int at = entry.IndexOf(tag, StringComparison.Ordinal);
+        if (at < 0) return entry;
+        at += tag.Length;
+        int end = entry.IndexOf('"', at);
+        return end < 0 ? entry : entry.Substring(at, end - at);
     }
 
     private static string Sha256(byte[] data)

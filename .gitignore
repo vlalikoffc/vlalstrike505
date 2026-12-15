@@ -25,3 +25,6 @@ certs/*.bks
 # Server projects are source, not Unity-generated: keep them in git
 !server/*.csproj
 !server.tests/*.csproj
+
+# navmesh cache, regenerated per protocol/mesh version
+*.navcache

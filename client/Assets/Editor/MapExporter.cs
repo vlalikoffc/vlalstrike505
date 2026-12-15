@@ -25,6 +25,11 @@ public static class MapExporter
     private const uint Version = 2;
     private const int ZombieMode = 7;
 
+    // A filtered run (MAPEXPORT_ONLY="Skyline,Others/3000") re-exports a few
+    // maps only; the manifest merge below keeps every other index entry, so the
+    // partial run cannot silently shrink server/maps/manifest.json.
+    private const string OnlyEnvVar = "MAPEXPORT_ONLY";
+
     [MenuItem("BlockStrike/Export All Maps")]
     public static void ExportAll()
     {
@@ -44,10 +49,12 @@ public static class MapExporter
                 paths.Add(p);
         }
         paths.Sort(StringComparer.Ordinal);
+        paths = FilterScenes(paths);
+        Debug.Log("MAPEXPORT start scenes=" + paths.Count + " only=" + (Environment.GetEnvironmentVariable(OnlyEnvVar) ?? "-"));
 
-        StringBuilder manifest = new StringBuilder();
-        manifest.Append("{\n  \"version\": ").Append(Version).Append(",\n  \"maps\": [\n");
-        bool first = true;
+        string manifestPath = Path.Combine(outRoot, "manifest.json");
+        Dictionary<string, string> manifest = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string line in ReadManifestEntries(manifestPath)) manifest[FileKey(line)] = line;
         int ok = 0;
         int failed = 0;
         int propsErrors = 0;
@@ -81,12 +88,12 @@ public static class MapExporter
                     Directory.CreateDirectory(Path.GetDirectoryName(zombDst));
                     File.WriteAllBytes(zombDst, zomb.Data);
                     WriteProps(outRoot, noExt, zomb.PropsJson);
-                    AppendManifest(manifest, ref first, zomb, zombRel);
+                    manifest[FileKey(zomb.Json)] = zomb.Json;
                     ok++;
                     Debug.Log("MAPEXPORT ok " + zombRel + " tris=" + zomb.Triangles + " spawns=" + zomb.Spawns);
                 }
 
-                AppendManifest(manifest, ref first, def, defRel);
+                manifest[FileKey(def.Json)] = def.Json;
                 ok++;
                 Debug.Log("MAPEXPORT ok " + defRel + " tris=" + def.Triangles + " spawns=" + def.Spawns +
                           " zombieProps=" + def.BlockCount + "/" + def.ButtonCount);
@@ -98,8 +105,7 @@ public static class MapExporter
             }
         }
 
-        manifest.Append("\n  ]\n}\n");
-        File.WriteAllText(Path.Combine(outRoot, "manifest.json"), manifest.ToString());
+        WriteManifest(manifestPath, manifest);
         // failed counts maps that produced no files; propsErrors counts data bugs
         // found inside written files (a wrong ZombieMode.Blocks registry). Both are
         // failures of the export, but they are not the same thing.
@@ -108,11 +114,95 @@ public static class MapExporter
             : "MAPEXPORT done ok=" + ok + " failed=" + failed + " propsErrors=" + propsErrors + " out=" + outRoot);
     }
 
-    private static void AppendManifest(StringBuilder manifest, ref bool first, ExportResult result, string rel)
+    private static void WriteManifest(string path, Dictionary<string, string> entries)
     {
-        if (!first) manifest.Append(",\n");
-        first = false;
-        manifest.Append("    ").Append(result.Json);
+        List<string> files = new List<string>(entries.Keys);
+        files.Sort(CompareIndexEntries);
+
+        StringBuilder sb = new StringBuilder(1 << 16);
+        sb.Append("{\n  \"version\": ").Append(Version).Append(",\n  \"maps\": [\n");
+        for (int i = 0; i < files.Count; i++)
+        {
+            if (i > 0) sb.Append(",\n");
+            sb.Append("    ").Append(entries[files[i]]);
+        }
+        sb.Append("\n  ]\n}\n");
+        File.WriteAllText(path, sb.ToString());
+    }
+
+    // Same order the full export writes: by map, zombie variant first.
+    private static int CompareIndexEntries(string a, string b)
+    {
+        int byMap = string.CompareOrdinal(MapKey(a), MapKey(b));
+        return byMap != 0 ? byMap : VariantRank(a).CompareTo(VariantRank(b));
+    }
+
+    private static string MapKey(string file)
+    {
+        if (file.EndsWith(".zombie.vlmap", StringComparison.Ordinal))
+            return file.Substring(0, file.Length - ".zombie.vlmap".Length);
+        if (file.EndsWith(".vlmap", StringComparison.Ordinal))
+            return file.Substring(0, file.Length - ".vlmap".Length);
+        return file;
+    }
+
+    private static int VariantRank(string file)
+    {
+        return file.EndsWith(".zombie.vlmap", StringComparison.Ordinal) ? 0 : 1;
+    }
+
+    // Existing one-entry-per-line index, read back so a filtered run merges.
+    private static List<string> ReadManifestEntries(string path)
+    {
+        List<string> entries = new List<string>();
+        if (!File.Exists(path)) return entries;
+        bool inMaps = false;
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.Trim();
+            if (!inMaps)
+            {
+                if (line.StartsWith("\"maps\"")) inMaps = true;
+                continue;
+            }
+            if (line.StartsWith("]")) break;
+            line = line.TrimEnd(',');
+            if (line.StartsWith("{")) entries.Add(line);
+        }
+        return entries;
+    }
+
+    private static string FileKey(string entry)
+    {
+        const string tag = "\"file\":\"";
+        int at = entry.IndexOf(tag, StringComparison.Ordinal);
+        if (at < 0) return entry;
+        at += tag.Length;
+        int end = entry.IndexOf('"', at);
+        return end < 0 ? entry : entry.Substring(at, end - at);
+    }
+
+    private static List<string> FilterScenes(List<string> paths)
+    {
+        string only = Environment.GetEnvironmentVariable(OnlyEnvVar);
+        if (string.IsNullOrEmpty(only)) return paths;
+
+        string[] wanted = only.Split(',');
+        List<string> kept = new List<string>();
+        foreach (string scene in paths)
+        {
+            foreach (string fragment in wanted)
+            {
+                string f = fragment.Trim();
+                if (f.Length == 0) continue;
+                if (scene.IndexOf(f, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                kept.Add(scene);
+                break;
+            }
+        }
+        if (kept.Count == 0)
+            throw new Exception(OnlyEnvVar + "=" + only + " matched no scene under " + MapsRoot);
+        return kept;
     }
 
     private static void WriteProps(string outRoot, string noExt, string props)
