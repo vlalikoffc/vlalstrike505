@@ -980,7 +980,19 @@ def main():
         "clientVersion": "5.0.5",
         "generator": "tools/gen_parity505.py",
         "source": source,
-        "weapons": [{"id": w["id"], "name": w["name"], "class": w["class"]} for w in weapons],
+        # Combat stats travel with the dump so server.tests can prove, per id,
+        # that the server table equals the asset (F5.4 B-3). The dump is still
+        # generated from GameSettings.asset, never typed by hand.
+        "weapons": [{"id": w["id"], "name": w["name"], "class": w["class"],
+                     "mag": w["mag"], "reserve": w["reserve"], "reload": w["reload"],
+                     "interval": w["interval"], "distance": w["distance"],
+                     "face": w["face"], "body": w["body"], "hand": w["hand"],
+                     "leg": w["leg"], "accuracy": w["accuracy"],
+                     "fireAccuracy": w["fireAccuracy"], "bullets": w["bullets"],
+                     "mass": w["mass"], "scope": w["scope"],
+                     "scopeSize": w["scopeSize"], "scopeSensitivity": w["scopeSensitivity"],
+                     "scopeRecoil": w["scopeRecoil"], "scopeAccuracy": w["scopeAccuracy"]}
+                    for w in weapons],
         "skins": [{"weaponId": s["weaponId"], "skinId": s["skinId"], "name": s["name"],
                    "quality": s["quality"], "price": s["price"]} for s in skins],
         "playerSkins": {

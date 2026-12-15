@@ -120,6 +120,7 @@ internal static class Program
         BotCareerTests.Register();
         PlayersTrailerTests.Register();
         ProtocolV8Tests.Register();
+        AuthorityTests.Register();
         Tests.Add(("geometry: Unity collision dumps match their manifest and load through MapStore", GeometryDumpsLoad));
         Tests.Add(("geometry: server BVH replays every Unity ray (hit/miss exact, 1 mm on solid hits)", GeometryRayParity));
     }
@@ -1852,11 +1853,16 @@ internal sealed class Arena : IDisposable
     }
 
     /// <summary>Arena on a purpose-built map (flat floor, two spawns).</summary>
-    public Arena(GameMode mode, MapData map)
+    public Arena(GameMode mode, MapData map) : this(mode, map, 0)
+    {
+    }
+
+    /// <summary>Same arena in a room that owns one weapon (Only, V-08).</summary>
+    public Arena(GameMode mode, MapData map, int onlyWeaponId)
     {
         _net = new LoopbackPeer();
         Room = new Room(1, "test", "", mode, map, 16, 0f, Program.TestDb,
-            new[] { map });
+            new[] { map }, onlyWeaponId);
         P = new Player { Id = 1, Peer = _net.Peer, Name = "tester" };
         // Direct Room harness: no NetServer, no CInput queue. A queue left by
         // an earlier wire test must not turn this session into a v7 one.
