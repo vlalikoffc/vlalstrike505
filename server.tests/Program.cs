@@ -1559,7 +1559,7 @@ internal static class Program
                 {
                     hitMismatch++;
                     mapHitMismatch++;
-                    if (solidProblems.Count < 8)
+                    if (solidProblems.Count < 64)
                     {
                         string unityHit = expected
                             ? "hit " + ray.GetProperty("c").GetString() + " '" + ray.GetProperty("n").GetString() +
@@ -1596,7 +1596,7 @@ internal static class Program
                 }
 
                 List<string> bucket = solidBucket ? solidProblems : grazingProblems;
-                if (bucket.Count < 8)
+                if (bucket.Count < 64)
                 {
                     Vector3 unityPoint = ReadVec(ray.GetProperty("p"));
                     bucket.Add(label + ": Unity MeshCollider '" + ray.GetProperty("c").GetString() +
