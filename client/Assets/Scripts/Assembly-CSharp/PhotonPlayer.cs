@@ -232,9 +232,15 @@ public class PhotonPlayer : IComparable<PhotonPlayer>, IComparable<int>, IEquata
 
 	public static PhotonPlayer Find(int ID)
 	{
-		if (PhotonNetwork.networkingPeer != null)
+		// The peer is not used for the roster any more: the players come from the
+		// v8 roster through the facade, so the search happens there.
+		PhotonPlayer[] all = PhotonNetwork.playerList;
+		for (int i = 0; i < all.Length; i++)
 		{
-			return PhotonNetwork.networkingPeer.GetPlayerWithId(ID);
+			if (all[i].ID == ID)
+			{
+				return all[i];
+			}
 		}
 		return null;
 	}

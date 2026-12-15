@@ -144,6 +144,9 @@ public sealed class NetPlayers : MonoBehaviour
 	private readonly Dictionary<ushort, Remote> _remotes = new Dictionary<ushort, Remote>();
 	private readonly List<ushort> _remoteIds = new List<ushort>();
 	private PlayerInput _local;
+
+	/// <summary>Room whose SJoinOk spawn point was already applied.</summary>
+	private int _spawnRoomId = -2;
 	private float _nextSend;
 	private float _nextAmmoQuery;
 	private float _lastInputAt;
@@ -360,7 +363,33 @@ public sealed class NetPlayers : MonoBehaviour
 		{
 			_lastHealth = -1;
 			Debug.Log("[Net] local input ready pos=" + _local.transform.position);
+			ApplyServerSpawn();
 		}
+	}
+
+
+	/// <summary>
+	/// SJoinOk carries the spawn point the server picked (Spawn, SpawnYaw). The
+	/// prefab is created at the origin by GameManager, so the first correction
+	/// would teleport the player anyway; placing it here makes the entry land
+	/// on the map at once. Runs once per room.
+	/// </summary>
+	private void ApplyServerSpawn()
+	{
+		NetClient client = NetClient.Instance;
+		if (client == null || _spawnRoomId == client.RoomId)
+		{
+			return;
+		}
+		if (client.Spawn == Vector3.zero && Mathf.Approximately(client.SpawnYaw, 0f))
+		{
+			// A room whose spawn is exactly the origin is legitimate, but without a
+			// yaw it is far more likely to be a roster row that never arrived.
+			return;
+		}
+		_spawnRoomId = client.RoomId;
+		SnapLocal(client.Spawn, client.SpawnYaw, 0f);
+		Debug.Log("[Net] spawn snap to " + client.Spawn + " yaw=" + client.SpawnYaw.ToString("F1") + " room=" + client.RoomId);
 	}
 
 	private void PushHistory(uint seq, Vector3 pos, float yaw, float pitch)

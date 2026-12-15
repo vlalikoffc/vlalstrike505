@@ -330,7 +330,7 @@ internal static class PhotonCustomValue
 	/// PUN kept them in the actor property table, so the facade copies them here
 	/// instead of every UI asking NetClient itself.
 	/// </summary>
-	public static Hashtable NetRowProperties(byte team, bool alive, int kills, int deaths, int level, string clan, string accountId)
+	public static Hashtable NetRowProperties(byte team, bool alive, int kills, int deaths, int level, string clan, string accountId, int ping)
 	{
 		Hashtable hashtable = new Hashtable(8);
 		hashtable[teamKey] = team;
@@ -340,6 +340,9 @@ internal static class PhotonCustomValue
 		hashtable[deathsKey] = (byte)Clamp(deaths);
 		hashtable[deadKey] = !alive;
 		hashtable[playerIDKey] = accountId ?? string.Empty;
+		// v8 measures ping only for the local link (CPing/SPong), so every other
+		// row reports 0 instead of a number nobody measured.
+		hashtable[pingKey] = (ping < 0) ? 0 : ping;
 		return hashtable;
 	}
 

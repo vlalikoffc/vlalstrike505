@@ -316,7 +316,12 @@ public static class PhotonNetwork
 	{
 		bool isLocal = net != null && id == net.PlayerId;
 		PhotonPlayer player = new PhotonPlayer(isLocal, id, name ?? string.Empty);
-		Hashtable props = PhotonCustomValue.NetRowProperties(team, alive, kills, deaths, level, clan, accountId);
+				int ping = 0;
+		if (isLocal && net != null)
+		{
+			ping = net.PingMs;
+		}
+		Hashtable props = PhotonCustomValue.NetRowProperties(team, alive, kills, deaths, level, clan, accountId, ping);
 		foreach (object key in props.Keys)
 		{
 			player.CustomProperties[key] = props[key];
