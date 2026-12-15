@@ -81,7 +81,10 @@ public static class PhotonNetwork
 	{
 		get
 		{
-			return string.IsNullOrEmpty(m_gameVersion) ? NetProtocol.Version.ToString() : m_gameVersion;
+			// Always the wire version: in v8 the handshake carries NetProtocol.Version
+			// in CHello and the server rejects anything else, so a PUN version string
+			// would be a lie the about-screen and the logs would repeat.
+			return NetProtocol.Version.ToString();
 		}
 		set
 		{
